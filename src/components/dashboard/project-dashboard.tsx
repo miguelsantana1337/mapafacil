@@ -1,5 +1,6 @@
 "use client";
 
+import { PendingSubmit } from "@/components/auth/submit-button";
 import Link from "next/link";
 import {
   Archive,
@@ -95,7 +96,10 @@ export function ProjectDashboard({ projects }: { projects: ProjectSummary[] }) {
                   className={`template-art template-art--${project.project_type}`}
                 >
                   <Waypoints size={32} />
-                  <small>{project.node_count} blocos</small>
+                  <small>
+                    {project.node_count}{" "}
+                    {project.node_count === 1 ? "bloco" : "blocos"}
+                  </small>
                 </div>
                 <strong>{project.name}</strong>
                 <span>
@@ -117,17 +121,17 @@ export function ProjectDashboard({ projects }: { projects: ProjectSummary[] }) {
                 <div>
                   <form action={duplicateProject}>
                     <input type="hidden" name="projectId" value={project.id} />
-                    <button>
+                    <PendingSubmit pendingLabel="Duplicando…">
                       <Copy size={15} />
                       Duplicar
-                    </button>
+                    </PendingSubmit>
                   </form>
                   <form action={archiveProject}>
                     <input type="hidden" name="projectId" value={project.id} />
-                    <button>
+                    <PendingSubmit pendingLabel="Arquivando…">
                       <Archive size={15} />
                       Arquivar
-                    </button>
+                    </PendingSubmit>
                   </form>
                   <form
                     action={deleteProject}
@@ -139,10 +143,10 @@ export function ProjectDashboard({ projects }: { projects: ProjectSummary[] }) {
                     }}
                   >
                     <input type="hidden" name="projectId" value={project.id} />
-                    <button className="danger">
+                    <PendingSubmit pendingLabel="Excluindo…" className="danger">
                       <Trash2 size={15} />
                       Excluir
-                    </button>
+                    </PendingSubmit>
                   </form>
                 </div>
               </details>

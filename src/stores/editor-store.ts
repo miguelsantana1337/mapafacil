@@ -23,6 +23,7 @@ type Snapshot = { nodes: CanvasNode[]; edges: CanvasEdge[] };
 type SaveStatus = "idle" | "dirty" | "saving" | "saved" | "error";
 type EditorState = {
   projectId: string;
+  revision: number;
   projectName: string;
   projectType: ProjectType;
   nodes: CanvasNode[];
@@ -35,7 +36,7 @@ type EditorState = {
   clipboard: Snapshot | null;
   saveStatus: SaveStatus;
   lastSavedAt: string | null;
-  hydrate: (graph: ProjectGraph) => void;
+  hydrate: (graph: ProjectGraph, revision?: number) => void;
   importGraph: (graph: ProjectGraph) => void;
   setProjectName: (name: string) => void;
   onNodesChange: (changes: NodeChange<CanvasNode>[]) => void;
@@ -59,7 +60,7 @@ type EditorState = {
   setViewport: (viewport: Viewport) => void;
   commitSnapshot: () => void;
   markSaving: () => void;
-  markSaved: () => void;
+  markSaved: (revision: number) => void;
   markError: () => void;
   undo: () => void;
   redo: () => void;
@@ -68,6 +69,7 @@ type EditorState = {
 
 const initial = {
   projectId: "",
+  revision: 0,
   projectName: "Projeto",
   projectType: "funnel" as ProjectType,
   nodes: [] as CanvasNode[],
@@ -111,10 +113,11 @@ const withoutSelection = <T extends { selected?: boolean }>(item: T): T => {
 
 export const useEditorStore = create<EditorState>((set, get) => ({
   ...initial,
-  hydrate: (graph) =>
+  hydrate: (graph, revision = 0) =>
     set({
       ...initial,
       projectId: graph.project.id,
+      revision,
       projectName: graph.project.name,
       projectType: graph.project.projectType,
       nodes: graph.nodes,
@@ -320,12 +323,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }),
   selectNode: (selectedNodeId) => set({ selectedNodeId, selectedEdgeId: null }),
   selectEdge: (selectedEdgeId) => set({ selectedEdgeId, selectedNodeId: null }),
-  setViewport: (viewport) => set({ viewport, saveStatus: "dirty" }),
+  setViewport: (viewport) => set({ viewport }),
   commitSnapshot: () =>
     set((state) => checkpoint(state, state.nodes, state.edges)),
   markSaving: () => set({ saveStatus: "saving" }),
-  markSaved: () =>
-    set({ saveStatus: "saved", lastSavedAt: new Date().toISOString() }),
+  markSaved: (revision) =>
+    set((state) => ({
+      revision,
+      saveStatus: state.saveStatus === "dirty" ? "dirty" : "saved",
+      lastSavedAt: new Date().toISOString(),
+    })),
   markError: () => set({ saveStatus: "error" }),
   undo: () =>
     set((state) => {

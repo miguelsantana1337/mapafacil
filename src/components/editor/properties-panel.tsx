@@ -1,9 +1,10 @@
 "use client";
 
-import { Copy, Link2, MousePointer2, Trash2, X } from "lucide-react";
+import { Check, Copy, Link2, MousePointer2, Trash2, X } from "lucide-react";
 import { getNodeDefinition } from "@/features/editor/node-registry";
 import { useEditorStore } from "@/stores/editor-store";
 
+const colorNames = ["azul", "roxa", "rosa", "verde", "laranja", "cinza"];
 const colors = [
   "#0b68d7",
   "#7c3aed",
@@ -13,7 +14,7 @@ const colors = [
   "#475569",
 ];
 
-export function PropertiesPanel() {
+export function PropertiesPanel({ onClose }: { onClose: () => void }) {
   const node = useEditorStore((state) =>
     state.nodes.find((item) => item.id === state.selectedNodeId),
   );
@@ -22,9 +23,7 @@ export function PropertiesPanel() {
   );
   const updateNode = useEditorStore((state) => state.updateNode);
   const deleteSelected = useEditorStore((state) => state.deleteSelected);
-  const selectNode = useEditorStore((state) => state.selectNode);
   const updateEdge = useEditorStore((state) => state.updateEdge);
-  const selectEdge = useEditorStore((state) => state.selectEdge);
   const duplicateSelected = useEditorStore((state) => state.duplicateSelected);
 
   if (edge)
@@ -35,11 +34,12 @@ export function PropertiesPanel() {
             <span>Propriedades</span>
             <strong>Conexão</strong>
           </div>
-          <button
-            onClick={() => selectEdge(null)}
-            aria-label="Fechar propriedades"
-          >
+          <button onClick={onClose} aria-label="Fechar propriedades">
             <X size={18} />
+            <span className="finish-block">
+              <Check size={17} />
+              Concluir
+            </span>
           </button>
         </div>
         <div className="properties-scroll">
@@ -78,7 +78,7 @@ export function PropertiesPanel() {
                       style: { ...edge.style, stroke: color, strokeWidth: 2 },
                     })
                   }
-                  aria-label={`Usar cor ${color}`}
+                  aria-label={`Usar cor ${colorNames[colors.indexOf(color)]}`}
                   style={{ background: color }}
                 />
               ))}
@@ -133,11 +133,12 @@ export function PropertiesPanel() {
           <span>Propriedades</span>
           <strong>{definition.label}</strong>
         </div>
-        <button
-          onClick={() => selectNode(null)}
-          aria-label="Fechar propriedades"
-        >
+        <button onClick={onClose} aria-label="Fechar propriedades">
           <X size={18} />
+          <span className="finish-block">
+            <Check size={17} />
+            Concluir
+          </span>
         </button>
       </div>
       <div className="properties-scroll">
@@ -146,6 +147,17 @@ export function PropertiesPanel() {
           <input
             maxLength={240}
             value={node.data.title}
+            onBlur={(event) => {
+              if (!event.currentTarget.value.trim())
+                updateNode(node.id, { title: definition.label });
+            }}
+            enterKeyHint="done"
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+                event.currentTarget.blur();
+                onClose();
+              }
+            }}
             onChange={(event) =>
               updateNode(node.id, { title: event.target.value })
             }
@@ -154,7 +166,7 @@ export function PropertiesPanel() {
         <label>
           Descrição
           <textarea
-            rows={4}
+            rows={3}
             value={node.data.description ?? ""}
             onChange={(event) =>
               updateNode(node.id, { description: event.target.value })
@@ -182,7 +194,8 @@ export function PropertiesPanel() {
               <button
                 key={color}
                 onClick={() => updateNode(node.id, { color })}
-                aria-label={`Usar cor ${color}`}
+                aria-label={`Usar cor ${colorNames[colors.indexOf(color)]}`}
+                aria-pressed={node.data.color === color}
                 className={node.data.color === color ? "active" : ""}
                 style={{ background: color }}
               />

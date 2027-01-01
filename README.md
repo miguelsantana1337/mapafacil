@@ -101,3 +101,11 @@ A demonstração em `/app/projects/demo?template=launch` abre o mapa de lançame
 - O menu de três pontos contém importação, exportação PNG/JSON e impressão em PDF. A imagem inclui os blocos fora da área visível.
 
 Para verificar a demonstração com Playwright e um servidor local já em execução, use `node scripts/editor-smoke.mjs`. A porta padrão é 3000. Para usar o Chrome instalado em outra porta, execute por exemplo `PORT=3199 CHROME_CHANNEL=chrome node scripts/editor-smoke.mjs`. Para testar o endereço da rede local, defina também `EDITOR_HOST` com o IP do servidor. O teste usa janelas de 1440, 768, 390 e 320 pixels e não grava em nenhuma conta.
+
+## Sincronização de mapas pessoais
+
+Entre na mesma conta em ambos os aparelhos. A lista de projetos verifica mudanças a cada 12 segundos e o editor a cada 7,5 segundos, com consultas adicionais ao voltar para a janela ou recuperar a conexão. As consultas automáticas são suspensas em segundo plano. O editor espera o fim da edição para incorporar alterações externas. O zoom e a posição da tela são independentes em cada aparelho.
+
+A gravação usa a revisão do projeto. Quando outro aparelho salva primeiro, o Mapa Fácil oferece guardar a edição local no histórico antes de abrir a versão da nuvem. Também é possível baixar o JSON. Sem conexão, mantenha a aba aberta até o envio ser confirmado. O rascunho pendente fica apenas na memória.
+
+Após aplicar as migrations no Supabase local, execute `supabase/tests/editor-sync.sql` com psql para verificar permissões, concorrência e reversão de gravações incompletas. Para testar a interface com duas sessões, instale Chromium e WebKit com Playwright, inicie a aplicação com o Supabase local e execute `node --env-file=.env.local scripts/editor-sync-smoke.mjs`. O teste exige cadastro local com confirmação automática e recusa um banco remoto.

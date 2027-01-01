@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  devIndicators: false, // O indicador cobre o botão Blocos nas telas estreitas.
 };
 
 export default nextConfig;

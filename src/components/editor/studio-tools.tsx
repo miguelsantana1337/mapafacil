@@ -9,6 +9,7 @@ import {
   readVersion,
   saveProjectVersion,
 } from "@/features/projects/actions";
+import { getNodeDefinition } from "@/features/editor/node-registry";
 import { outline } from "@/features/editor/outline";
 import { fromText } from "@/features/editor/layout";
 import type { ProjectGraph } from "@/types/project";
@@ -37,7 +38,9 @@ export function StudioTools({
   const [original, setOriginal] = useState("");
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
+  const busy = Boolean(progress);
+  const [loading, setLoading] = useState(false);
   const [versions, setVersions] = useState<Version[]>([]);
   const store = useEditorStore();
   const flow = useReactFlow();
@@ -47,18 +50,28 @@ export function StudioTools({
     else dialog.current?.close();
     if (mode !== "history" || demo) return;
     let live = true;
+    const timer = setTimeout(() => {
+      if (live) setLoading(true);
+    }, 100);
     listVersions(store.projectId)
       .then((rows) => {
         if (live) setVersions(rows);
       })
-      .catch(() => setError("Não foi possível abrir o histórico."));
+      .catch(() => {
+        if (live) setError("Não foi possível abrir o histórico.");
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        if (live) setLoading(false);
+      });
     return () => {
+      clearTimeout(timer);
       live = false;
     };
   }, [mode, demo, store.projectId]);
-  async function run(action: () => Promise<void>) {
+  async function run(label: string, action: () => Promise<void>) {
     setError("");
-    setBusy(true);
+    setProgress(label);
     try {
       await action();
     } catch {
@@ -66,7 +79,7 @@ export function StudioTools({
         "Não foi possível concluir. Verifique sua conexão e tente de novo.",
       );
     } finally {
-      setBusy(false);
+      setProgress("");
     }
   }
   async function save() {
@@ -129,13 +142,23 @@ export function StudioTools({
       );
     }
   }
-  const matches = store.nodes.filter((n) =>
-    (n.data.title + " " + (n.data.description ?? ""))
-      .toLowerCase()
-      .includes(query.toLowerCase()),
-  );
+  const matches =
+    mode === "find"
+      ? store.nodes.filter((n) =>
+          (n.data.title + " " + (n.data.description ?? ""))
+            .toLocaleLowerCase("pt-BR")
+            .includes(query.trim().toLocaleLowerCase("pt-BR")),
+        )
+      : [];
   return (
     <dialog
+      aria-label={
+        mode === "find"
+          ? "Buscar no mapa"
+          : mode === "history"
+            ? "Histórico de versões"
+            : "Criar com texto"
+      }
       className="studio-dialog"
       ref={dialog}
       onClose={() => setError("")}
@@ -167,6 +190,12 @@ export function StudioTools({
           <X />
         </button>
       </header>
+      {busy && (
+        <div role="status" className="mf-progress">
+          <i className="mf-spinner" />
+          {progress}
+        </div>
+      )}
       {mode === "history" ? (
         <>
           <p>
@@ -174,16 +203,27 @@ export function StudioTools({
               ? "Na demonstração, as versões duram até você sair do editor."
               : "Acesse as últimas 50 versões manuais deste projeto."}
           </p>
-          <button className="primary" disabled={busy} onClick={() => run(save)}>
+          <button
+            className="primary"
+            disabled={busy || loading}
+            onClick={() => run("Guardando versão…", save)}
+          >
             <Save size={17} />
             Guardar versão
           </button>
-          {!versions.length && <p>Nenhuma versão carregada.</p>}
+          {loading ? (
+            <p className="mf-progress" role="status">
+              <i className="mf-spinner" />
+              Carregando histórico…
+            </p>
+          ) : (
+            !versions.length && !error && <p>Você ainda não guardou versões.</p>
+          )}
           {versions.map((row) => (
             <button
               key={row.version_number}
-              disabled={busy}
-              onClick={() => run(() => restore(row))}
+              disabled={busy || loading}
+              onClick={() => run("Restaurando versão…", () => restore(row))}
             >
               Restaurar v{row.version_number} ·{" "}
               {new Date(row.created_at).toLocaleString("pt-BR")}
@@ -198,16 +238,37 @@ export function StudioTools({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {!matches.length && <p>Nenhum resultado.</p>}
+          <p role="status">
+            {matches.length
+              ? "Toque em um bloco para localizá-lo."
+              : "Nenhum bloco encontrado. Tente outra busca."}
+          </p>
           {matches.map((n) => (
             <button
               key={n.id}
+              className="map-result"
               onClick={() => {
+                store.selectNode(n.id);
+                store.onNodesChange(
+                  store.nodes.map((node) => ({
+                    id: node.id,
+                    type: "select",
+                    selected: node.id === n.id,
+                  })),
+                );
                 flow.fitView({ nodes: [n], maxZoom: 1.2, duration: 280 });
+                setQuery("");
                 close();
               }}
             >
-              {n.data.title}
+              <i
+                aria-hidden
+                style={{ backgroundColor: n.data.color || "#1168db" }}
+              />
+              <span>
+                {n.data.title}
+                <small>{getNodeDefinition(n.type).label}</small>
+              </span>
             </button>
           ))}
         </>
@@ -259,7 +320,10 @@ export function StudioTools({
               Voltar ao texto anterior
             </button>
           )}
-          <button disabled={busy || !text.trim()} onClick={() => run(suggest)}>
+          <button
+            disabled={busy || !text.trim()}
+            onClick={() => run("Organizando o texto…", suggest)}
+          >
             Sugerir tópicos com IA local
           </button>
           <button
@@ -302,7 +366,6 @@ export function StudioTools({
         </>
       )}
       {error && <p role="alert">{error}</p>}
-      {busy && <p role="status">Processando…</p>}
     </dialog>
   );
 }

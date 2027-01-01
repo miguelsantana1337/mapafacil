@@ -1,3 +1,4 @@
+import { PendingSubmit } from "@/components/auth/submit-button";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -66,9 +67,11 @@ export default async function NewProjectPage({
             </label>
           ))}
         </fieldset>
-        <button type="submit">
+        <PendingSubmit
+          pendingLabel={demo ? "Abrindo editor…" : "Criando projeto…"}
+        >
           {demo ? "Testar no editor" : "Criar projeto"}
-        </button>
+        </PendingSubmit>
       </form>
     </main>
   );

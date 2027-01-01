@@ -26,41 +26,37 @@ async function getAuthContext() {
 async function insertGraph(graph: ProjectGraph, userId: string) {
   const supabase = await createClient();
   if (graph.nodes.length) {
-    const { error } = await supabase
-      .from("project_nodes")
-      .insert(
-        graph.nodes.map((node) => ({
-          id: node.id,
-          project_id: graph.project.id,
-          node_type: node.type,
-          position_x: node.position.x,
-          position_y: node.position.y,
-          data: node.data,
-          style: node.style ?? {},
-          z_index: node.zIndex ?? 0,
-          locked: node.draggable === false,
-          created_by: userId,
-        })),
-      );
+    const { error } = await supabase.from("project_nodes").insert(
+      graph.nodes.map((node) => ({
+        id: node.id,
+        project_id: graph.project.id,
+        node_type: node.type,
+        position_x: node.position.x,
+        position_y: node.position.y,
+        data: node.data,
+        style: node.style ?? {},
+        z_index: node.zIndex ?? 0,
+        locked: node.draggable === false,
+        created_by: userId,
+      })),
+    );
     if (error) throw new Error("Não foi possível criar os blocos iniciais.");
   }
   if (graph.edges.length) {
-    const { error } = await supabase
-      .from("project_edges")
-      .insert(
-        graph.edges.map((edge) => ({
-          id: edge.id,
-          project_id: graph.project.id,
-          source_node_id: edge.source,
-          target_node_id: edge.target,
-          source_handle: edge.sourceHandle,
-          target_handle: edge.targetHandle,
-          ...storedStyle(edge.type, edge.data),
-          label: typeof edge.label === "string" ? edge.label : null,
-          style: edge.style ?? {},
-          created_by: userId,
-        })),
-      );
+    const { error } = await supabase.from("project_edges").insert(
+      graph.edges.map((edge) => ({
+        id: edge.id,
+        project_id: graph.project.id,
+        source_node_id: edge.source,
+        target_node_id: edge.target,
+        source_handle: edge.sourceHandle,
+        target_handle: edge.targetHandle,
+        ...storedStyle(edge.type, edge.data),
+        label: typeof edge.label === "string" ? edge.label : null,
+        style: edge.style ?? {},
+        created_by: userId,
+      })),
+    );
     if (error) throw new Error("Não foi possível criar as conexões iniciais.");
   }
 }
@@ -195,15 +191,13 @@ export async function saveProjectVersion(
     .limit(1)
     .maybeSingle();
   const version = (latest?.version_number ?? 0) + 1;
-  const { error } = await supabase
-    .from("project_versions")
-    .insert({
-      project_id: parsed.data.project.id,
-      version_number: version,
-      snapshot: parsed.data,
-      created_by: user.id,
-      reason: "Versão manual",
-    });
+  const { error } = await supabase.from("project_versions").insert({
+    project_id: parsed.data.project.id,
+    version_number: version,
+    snapshot: parsed.data,
+    created_by: user.id,
+    reason: "Versão manual",
+  });
   return error
     ? { ok: false, message: "Não foi possível salvar a versão." }
     : { ok: true, version };
@@ -226,101 +220,63 @@ export async function enableProjectSharing(
 
 export async function saveProjectGraph(
   input: unknown,
-): Promise<{ ok: boolean; message?: string }> {
+  expectedRevision: number,
+): Promise<
+  | { ok: true; revision: number }
+  | { ok: false; conflict?: boolean; message: string }
+> {
   const result = projectGraphSchema.safeParse(input);
-  if (!result.success)
-    return { ok: false, message: "O desenho contém dados inválidos." };
+  if (
+    !result.success ||
+    !Number.isSafeInteger(expectedRevision) ||
+    expectedRevision < 0
+  )
+    return { ok: false, message: "Confira os títulos e as conexões do mapa." };
   const graph = result.data as ProjectGraph;
-  if (graph.project.id === "demo") return { ok: true };
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return { ok: false, message: "Sua sessão expirou." };
-  const { error: projectError } = await supabase
-    .from("projects")
-    .update({ name: graph.project.name, viewport: graph.project.viewport })
-    .eq("id", graph.project.id);
-  if (projectError)
-    return { ok: false, message: "Não foi possível atualizar o projeto." };
-  const [
-    { data: oldNodes, error: nodesError },
-    { data: oldEdges, error: edgesError },
-  ] = await Promise.all([
-    supabase
-      .from("project_nodes")
-      .select("id")
-      .eq("project_id", graph.project.id),
-    supabase
-      .from("project_edges")
-      .select("id")
-      .eq("project_id", graph.project.id),
-  ]);
-  if (nodesError || edgesError)
-    return { ok: false, message: "Falha ao consultar blocos e conexões." };
-  const nodeIds = new Set(graph.nodes.map((node) => node.id));
-  const edgeIds = new Set(graph.edges.map((edge) => edge.id));
-  const deletedEdges = (oldEdges ?? [])
-    .filter((row) => !edgeIds.has(row.id))
-    .map((row) => row.id);
-  const deletedNodes = (oldNodes ?? [])
-    .filter((row) => !nodeIds.has(row.id))
-    .map((row) => row.id);
-  if (graph.nodes.length) {
-    const { error } = await supabase
-      .from("project_nodes")
-      .upsert(
-        graph.nodes.map((node) => ({
-          id: node.id,
-          project_id: graph.project.id,
-          node_type: node.type,
-          position_x: node.position.x,
-          position_y: node.position.y,
-          width: node.width,
-          height: node.height,
-          data: node.data,
-          style: node.style ?? {},
-          z_index: node.zIndex ?? 0,
-          locked: node.draggable === false,
-          created_by: auth.user!.id,
-        })),
-      );
-    if (error) return { ok: false, message: "Falha ao salvar os blocos." };
-  }
-  if (graph.edges.length) {
-    const { error } = await supabase
-      .from("project_edges")
-      .upsert(
-        graph.edges.map((edge) => ({
-          id: edge.id,
-          project_id: graph.project.id,
-          source_node_id: edge.source,
-          target_node_id: edge.target,
-          source_handle: edge.sourceHandle,
-          target_handle: edge.targetHandle,
-          ...storedStyle(edge.type, edge.data),
-          label: typeof edge.label === "string" ? edge.label : null,
-          style: edge.style ?? {},
-          created_by: auth.user!.id,
-        })),
-      );
-    if (error) return { ok: false, message: "Falha ao salvar as conexões." };
-  }
-  // Só remova os itens antigos depois de gravar a nova estrutura.
-  if (deletedEdges.length) {
-    const { error } = await supabase
-      .from("project_edges")
-      .delete()
-      .in("id", deletedEdges);
-    if (error) return { ok: false, message: "Falha ao remover itens." };
-  }
-  if (deletedNodes.length) {
-    const { error } = await supabase
-      .from("project_nodes")
-      .delete()
-      .in("id", deletedNodes);
-    if (error) return { ok: false, message: "Falha ao remover itens." };
-  }
+  if (!auth.user)
+    return { ok: false, message: "Sua sessão expirou. Entre novamente." };
+  const { data: revision, error } = await supabase.rpc("save_editor_graph", {
+    p_id: graph.project.id,
+    p_expected: expectedRevision,
+    p_name: graph.project.name,
+    p_nodes: graph.nodes.map((node) => ({
+      id: node.id,
+      node_type: node.type,
+      position_x: node.position.x,
+      position_y: node.position.y,
+      width: node.width ?? null,
+      height: node.height ?? null,
+      data: node.data,
+      style: node.style ?? {},
+      z_index: node.zIndex ?? 0,
+      locked: node.draggable === false,
+    })),
+    p_edges: graph.edges.map((edge) => ({
+      id: edge.id,
+      source_node_id: edge.source,
+      target_node_id: edge.target,
+      source_handle: edge.sourceHandle ?? null,
+      target_handle: edge.targetHandle ?? null,
+      ...storedStyle(edge.type, edge.data),
+      label: typeof edge.label === "string" ? edge.label : null,
+      style: edge.style ?? {},
+    })),
+  });
+  if (error || !Number.isSafeInteger(revision))
+    return {
+      ok: false,
+      message: "Falha ao salvar. Mantenha esta página aberta e tente de novo.",
+    };
+  if (revision === -1)
+    return {
+      ok: false,
+      conflict: true,
+      message: "Outro dispositivo salvou este mapa.",
+    };
   revalidatePath("/app");
-  return { ok: true };
+  return { ok: true, revision };
 }
 
 export async function listVersions(projectId: string) {
