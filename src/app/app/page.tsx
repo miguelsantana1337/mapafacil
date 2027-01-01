@@ -38,6 +38,7 @@ async function getProjects(): Promise<ProjectSummary[]> {
 }
 
 export default async function DashboardPage() {
+  const demo = !isSupabaseConfigured();
   const projects = await getProjects();
   return (
     <main className="dashboard-shell">
@@ -58,16 +59,20 @@ export default async function DashboardPage() {
             Modelos
           </Link>
         </nav>
-        <Link className="settings-link" href="/app/settings">
-          <Settings size={18} />
-          Configurações
-        </Link>
+        {!demo && (
+          <Link className="settings-link" href="/app/settings">
+            <Settings size={18} />
+            Configurações
+          </Link>
+        )}
       </aside>
       <section className="dashboard-main">
         <header>
           <div>
-            <span className="eyebrow">ESPAÇO PESSOAL</span>
-            <h1>Meus projetos</h1>
+            <span className="eyebrow">
+              {demo ? "DEMONSTRAÇÃO" : "ESPAÇO PESSOAL"}
+            </span>
+            <h1>{demo ? "Explore o editor" : "Meus projetos"}</h1>
           </div>
           <Link
             aria-label="Novo projeto"
@@ -87,10 +92,19 @@ export default async function DashboardPage() {
                 <span className="eyebrow">PRIMEIRO MAPA</span>
                 <h2>Comece com uma ideia</h2>
                 <p>
-                  Crie um mapa em branco ou personalize um dos modelos abaixo.
+                  {demo
+                    ? "A demonstração não salva automaticamente. Exporte o projeto em JSON antes de sair."
+                    : "Crie um mapa em branco ou personalize um dos modelos abaixo."}
                 </p>
               </div>
-              <Link className="new-project" href="/app/new">
+              <Link
+                className="new-project"
+                href={
+                  demo
+                    ? "/app/projects/demo?template=mindmap-blank"
+                    : "/app/new"
+                }
+              >
                 Criar do zero
               </Link>
             </section>

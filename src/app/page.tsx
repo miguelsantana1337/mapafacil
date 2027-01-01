@@ -11,6 +11,7 @@ import {
   Users,
   Workflow,
 } from "lucide-react";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import "./home.css";
 
 const branches = [
@@ -21,6 +22,7 @@ const branches = [
 ] as const;
 
 export default function MarketingPage() {
+  const demo = !isSupabaseConfigured();
   return (
     <main className="landing">
       <nav aria-label="Principal">
@@ -31,9 +33,11 @@ export default function MarketingPage() {
           height={54}
           priority
         />
-        <Link href="/login">Entrar</Link>
-        <Link className="solid" href="/cadastro">
-          Criar conta <ArrowRight size={16} />
+        <Link href={demo ? "/app/templates" : "/login"}>
+          {demo ? "Modelos" : "Entrar"}
+        </Link>
+        <Link className="solid" href={demo ? "/app/new" : "/cadastro"}>
+          {demo ? "Novo mapa" : "Criar conta"} <ArrowRight size={16} />
         </Link>
       </nav>
       <section>
@@ -45,11 +49,17 @@ export default function MarketingPage() {
           visual que você pode editar do seu jeito.
         </p>
         <div className="start">
-          <Link className="solid" href="/cadastro">
+          <Link
+            className="solid"
+            href={
+              demo ? "/app/projects/demo?template=mindmap-blank" : "/cadastro"
+            }
+          >
             Criar meu mapa <ArrowRight size={18} />
           </Link>
           <Link href="/app/projects/demo?template=launch">
-            <MousePointer2 size={17} /> Testar sem cadastro
+            <MousePointer2 size={17} />
+            {demo ? "Testar exemplo" : "Testar sem cadastro"}
           </Link>
         </div>
       </section>
