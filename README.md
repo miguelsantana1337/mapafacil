@@ -33,6 +33,14 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 Não use chaves secretas com prefixo `NEXT_PUBLIC_`. Uma chave secreta server-side só deve ser adicionada quando houver uma operação administrativa concreta que a exija.
 
+## E-mails de autenticação
+
+O Supabase Auth gera os links de uso único. Os arquivos `supabase/templates/confirmation.html` e `supabase/templates/recovery.html` correspondem a **Confirm signup** e **Reset password** em Authentication → Emails. A aplicação usa `/confirmar` e `/nova-senha`. O código no fragmento do link só é enviado ao servidor quando a pessoa confirma a ação. Mantenha o Site URL igual à origem HTTPS do site e publique as rotas antes de ativar os modelos no painel. Os links antigos continuam aceitos pelo callback.
+
+Para ativar o [Resend via SMTP](https://resend.com/docs/send-with-supabase-smtp), valide primeiro um domínio de envio no Resend. Confira os registros DNS indicados para ele. Desative o rastreamento de cliques nos e-mails de autenticação para preservar os links. Use um remetente do domínio verificado com nome **Mapa Fácil**. Em **SMTP Settings** do Supabase, configure `smtp.resend.com`, porta `465`, usuário `resend` e uma chave exclusiva de envio restrita ao domínio como senha. Guarde-a somente no provedor. O endereço de teste do Resend permite apenas o destinatário da própria conta.
+
+No desenvolvimento, use o Supabase local com confirmação de e-mail habilitada, Site URL local e a caixa de testes Mailpit. Para testar, solicite o cadastro e a recuperação em um navegador e abra cada link em outro. Confira o login com a nova senha, a rejeição da senha antiga e a rejeição do link já usado.
+
 ## Banco
 
 As migrations ficam em `supabase/migrations/`. A migration SaaS cria:
