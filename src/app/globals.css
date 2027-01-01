@@ -61,3 +61,54 @@
 .template-create-card button{height:100%;grid-template-rows:auto auto 1fr auto}
 .template-create-card button:disabled{cursor:wait}
 @media(min-width:1200px){.template-grid:has(.template-create-card){grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* Progresso das ações e da navegação */
+.mf-progress,
+.page-progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.page-progress {
+  min-height: 100dvh;
+  flex-direction: column;
+  gap: 20px;
+  background: #f5f9ff;
+  color: #294469;
+  font-size: 15px;
+  font-weight: 600;
+}
+.page-progress img {
+  object-fit: contain;
+}
+.mf-spinner {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: mf-turn 0.75s linear infinite;
+}
+@keyframes mf-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mf-spinner {
+    animation: none;
+  }
+}
+button[aria-busy="true"] {
+  cursor: progress;
+}
+.template-create-card > button[aria-busy="true"] {
+  display: grid;
+  place-items: center;
+  background: #f0f6ff;
+  color: var(--blue);
+  min-height: 226px;
+}

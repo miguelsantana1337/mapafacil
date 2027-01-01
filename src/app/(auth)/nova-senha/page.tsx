@@ -1,3 +1,4 @@
+import { PasswordField } from "@/components/auth/password-field";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SubmitButton } from "@/components/auth/submit-button";
@@ -31,26 +32,12 @@ export default async function NewPasswordPage({
         </div>
       )}
       <form action={changePassword.bind(null, user.id)}>
-        <label>
-          Nova senha
-          <input
-            name="password"
-            type="password"
-            minLength={8}
-            required
-            autoComplete="new-password"
-          />
-        </label>
-        <label>
-          Confirme a nova senha
-          <input
-            name="confirmation"
-            type="password"
-            minLength={8}
-            required
-            autoComplete="new-password"
-          />
-        </label>
+        <PasswordField mode="change" label="Nova senha" />
+        <PasswordField
+          mode="change"
+          name="confirmation"
+          label="Confirme a nova senha"
+        />
         <SubmitButton label="Salvar nova senha" />
       </form>
       <Link href="/app" className="quiet-auth-link">

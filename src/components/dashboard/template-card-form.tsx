@@ -1,3 +1,4 @@
+import { PendingSubmit } from "@/components/auth/submit-button";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createProject } from "@/features/projects/actions";
 import type { ProjectTemplate } from "@/features/editor/templates";
@@ -27,9 +28,9 @@ export function TemplateCardForm({ template }: { template: ProjectTemplate }) {
     >
       <input type="hidden" name="template" value={template.id} />
       {!demo && <input type="hidden" name="name" value={template.name} />}
-      <button
-        type="submit"
-        aria-label={
+      <PendingSubmit
+        pendingLabel={demo ? "Abrindo modelo…" : "Criando projeto…"}
+        label={
           demo
             ? `Testar ${template.name}`
             : `Criar projeto com o modelo ${template.name}`
@@ -78,7 +79,7 @@ export function TemplateCardForm({ template }: { template: ProjectTemplate }) {
         <strong>{template.name}</strong>
         <span>{template.description}</span>
         <small>{demo ? "Testar modelo" : "Usar este modelo"}</small>
-      </button>
+      </PendingSubmit>
     </form>
   );
 }

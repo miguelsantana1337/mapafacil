@@ -10,6 +10,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
+  useStore,
   type NodeTypes,
 } from "@xyflow/react";
 import {
@@ -29,6 +30,11 @@ import {
   Upload,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { CloudCheck, CloudOff, RefreshCw } from "lucide-react";
+import { hasPendingChanges, useEditorSync } from "./use-editor-sync";
+import { SyncNotice } from "./sync-notice";
+import { useMobileCanvas, canvasPadding } from "./use-mobile-canvas";
 import {
   useLayoutEffect,
   useCallback,
@@ -46,10 +52,7 @@ import type {
   ProjectGraph,
   ProjectNodeType,
 } from "@/types/project";
-import {
-  enableProjectSharing,
-  saveProjectGraph,
-} from "@/features/projects/actions";
+import { enableProjectSharing } from "@/features/projects/actions";
 import { StudioTools } from "./studio-tools";
 import { organize } from "@/features/editor/layout";
 import { createCanvasNode } from "@/features/editor/templates";
@@ -88,10 +91,75 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const store = useEditorStore();
+  const router = useRouter();
+  const compact = useMobileCanvas(wrapper);
+  const overview = useStore((s) => s.transform[2] < 0.78);
+  const [working, setWorking] = useState("");
+  const [leaving, setLeaving] = useState(false);
+  const menu = useRef<HTMLDetailsElement>(null);
+  const activeSheet =
+    editing && Boolean(store.selectedNodeId || store.selectedEdgeId);
+  const manualView = useRef(false);
+  const frameUpdate = useCallback(() => {
+    requestAnimationFrame(() => {
+      if (!manualView.current && wrapper.current)
+        void flow.fitView({
+          padding: canvasPadding(compact),
+          maxZoom: 1,
+          duration: 240,
+        });
+    });
+  }, [flow, compact]);
+  const sync = useEditorSync(
+    initialGraph.project.id,
+    Boolean(
+      rename ||
+      connecting ||
+      mode ||
+      activeSheet ||
+      working ||
+      slide !== null ||
+      libraryOpen ||
+      helpOpen,
+    ),
+    frameUpdate,
+  );
+
+  useEffect(() => {
+    function closeMenu(event: PointerEvent | KeyboardEvent) {
+      if (event instanceof KeyboardEvent && event.key !== "Escape") return;
+      if (
+        menu.current?.open &&
+        (event instanceof KeyboardEvent ||
+          !menu.current.contains(event.target as Node))
+      ) {
+        menu.current.open = false;
+      }
+    }
+    document.addEventListener("pointerdown", closeMenu);
+    document.addEventListener("keydown", closeMenu);
+    return () => {
+      document.removeEventListener("pointerdown", closeMenu);
+      document.removeEventListener("keydown", closeMenu);
+    };
+  }, []);
+
+  async function runTool(label: string, task: () => Promise<unknown>) {
+    if (working) return;
+    setWorking(label);
+    try {
+      await task();
+    } catch {
+      toast.error("Não foi possível concluir. Tente novamente.");
+    } finally {
+      setWorking("");
+    }
+  }
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (mode || (rename && rename === store.selectedNodeId)) return;
+      if (sync.conflict || mode || (rename && rename === store.selectedNodeId))
+        return;
       if (slide !== null) {
         if (event.key === "Escape") present(null);
         if (event.key === "ArrowRight") present(slide + 1);
@@ -155,58 +223,26 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const saving = useRef(false);
-  useEffect(() => {
-    if (
-      store.projectId === "demo" ||
-      !store.projectId ||
-      store.saveStatus !== "dirty" ||
-      saving.current
-    )
-      return;
-    const timer = setTimeout(async () => {
-      saving.current = true;
-      store.markSaving();
-      try {
-        const result = await saveProjectGraph(store.exportGraph());
-        const current = useEditorStore.getState();
-        if (
-          current.projectId === store.projectId &&
-          current.saveStatus === "saving"
-        ) {
-          if (result.ok) store.markSaved();
-          else {
-            store.markError();
-            toast.error(result.message);
-          }
-        }
-      } catch {
-        if (useEditorStore.getState().saveStatus === "saving")
-          store.markError();
-      } finally {
-        saving.current = false;
-        const current = useEditorStore.getState();
-        if (current.saveStatus === "dirty")
-          current.setProjectName(current.projectName);
-      }
-    }, 550);
-    return () => clearTimeout(timer);
-  }, [store]);
-  useEffect(() => {
-    if (
-      store.projectId === "demo" ||
-      !["saving", "dirty", "error"].includes(store.saveStatus)
-    )
-      return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [store.saveStatus, store.projectId]);
   const selected = store.nodes.find((n) => n.id === store.selectedNodeId);
-  function fit() {
-    requestAnimationFrame(() =>
-      flow.fitView({ padding: 0.2, maxZoom: 1, duration: 260 }),
+  function clearSelection() {
+    setEditing(false);
+    setConnecting("");
+    setRename("");
+    store.selectNode(null);
+    store.onNodesChange(
+      store.nodes
+        .filter((n) => n.selected)
+        .map((n) => ({ type: "select", id: n.id, selected: false })),
     );
+    store.onEdgesChange(
+      store.edges
+        .filter((e) => e.selected)
+        .map((e) => ({ type: "select", id: e.id, selected: false })),
+    );
+  }
+  function fit() {
+    manualView.current = false;
+    frameUpdate();
   }
   function present(index: number | null) {
     setEditing(false);
@@ -267,16 +303,18 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
     );
     store.selectNode(child.id);
     setEditing(true);
-    const mobile = window.matchMedia("(max-width:800px)").matches;
+    const mobile = compact;
     if (!mobile)
       requestAnimationFrame(() =>
         document
           .querySelector<HTMLInputElement>(".properties-scroll input")
           ?.select(),
       );
+    const landscape =
+      mobile && window.innerHeight <= 500 && window.innerWidth >= 600;
     flow.setCenter(
-      pos.x + 100,
-      pos.y + (mobile ? window.innerHeight * 0.28 : 40),
+      pos.x + 100 + (landscape ? Math.min(window.innerWidth * 0.235, 180) : 0),
+      pos.y + (mobile && !landscape ? window.innerHeight * 0.28 : 40),
       { zoom: 1 },
     );
   }
@@ -315,8 +353,14 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
       ".react-flow__viewport",
     ) as HTMLElement | null;
     if (!element) return;
+    // A visão geral resume as descrições só na tela. Exporte os cartões completos.
+    const container = element.closest(".flow-wrap");
+    container?.classList.add("exporting");
     try {
-      const bounds = flow.getNodesBounds(store.nodes);
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      const bounds = flow.getNodesBounds(flow.getNodes());
       if (!store.nodes.length)
         return toast.error("Adicione um bloco antes de exportar.");
       const width = bounds.width + 160,
@@ -351,6 +395,8 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
       toast.success("Imagem exportada");
     } catch {
       toast.error("Não foi possível gerar a imagem.");
+    } finally {
+      container?.classList.remove("exporting");
     }
   };
 
@@ -417,47 +463,83 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
   }
 
   const status = {
-    idle: "Pronto",
-    dirty: "Alterações locais",
+    idle: "Sincronizado",
+    dirty: "Aguardando envio",
     saving: "Salvando…",
-    saved: "Salvo",
+    saved: "Salvo na nuvem",
     error: "Falha ao salvar",
   }[store.saveStatus];
 
+  const syncLabel = demo
+    ? "Demo · sem salvar"
+    : sync.offline
+      ? "Sem internet"
+      : sync.conflict
+        ? "Versões diferentes"
+        : sync.refreshing
+          ? "Atualizando…"
+          : sync.readError && !hasPendingChanges(store.saveStatus)
+            ? "Verificar conexão"
+            : status;
+  const pending = store.saveStatus === "saving" || sync.refreshing || leaving;
+
   return (
     <main
-      className={`editor-shell studio ${editing ? "editing" : ""} ${slide !== null ? "presenting" : ""}`}
+      className={`editor-shell studio ${activeSheet ? "editing" : ""} ${compact ? "compact" : ""} ${selected && !rename && !connecting ? "has-selection" : ""} ${slide !== null ? "presenting" : ""}`}
     >
       <header className="editor-topbar">
         <div className="editor-topbar__left">
           <Link
             href={demo ? "/" : "/app"}
             aria-label="Voltar"
-            onClick={(e) => {
+            onClick={async (event) => {
               if (
-                !demo &&
-                ["dirty", "saving", "error"].includes(store.saveStatus) &&
-                !confirm("Há alterações sem salvar. Sair mesmo assim?")
+                demo ||
+                event.metaKey ||
+                event.ctrlKey ||
+                !hasPendingChanges(store.saveStatus)
               )
-                e.preventDefault();
+                return;
+              event.preventDefault();
+              if (leaving) return;
+              setLeaving(true);
+              const saved = await sync.save();
+              if (saved) router.push("/app");
+              else {
+                setLeaving(false);
+                toast.error(
+                  "O mapa continua aberto. Confira as alterações antes de sair.",
+                );
+              }
             }}
           >
-            <ArrowLeft size={19} />
+            {leaving ? <i className="mf-spinner" /> : <ArrowLeft size={19} />}
           </Link>
           <div className="studio-name">
             <input
               maxLength={160}
               value={store.projectName}
               onChange={(e) => store.setProjectName(e.target.value)}
+              onBlur={(event) => {
+                if (!event.target.value.trim())
+                  store.setProjectName(initialGraph.project.name);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+              }}
+              enterKeyHint="done"
               aria-label="Nome do projeto"
             />
-            {!demo && store.saveStatus === "error" ? (
-              <button onClick={() => store.setProjectName(store.projectName)}>
-                Tentar salvar
-              </button>
-            ) : (
-              <small>{demo ? "Demo · sem salvar" : status}</small>
-            )}
+            <small role="status" className={demo ? "" : store.saveStatus}>
+              {demo ? null : pending ? (
+                <i className="mf-spinner" />
+              ) : sync.offline || store.saveStatus === "error" ? (
+                <CloudOff size={14} />
+              ) : store.saveStatus === "dirty" ? null : (
+                <CloudCheck size={14} />
+              )}
+              {syncLabel}
+            </small>
           </div>
         </div>
         <div className="editor-topbar__center">
@@ -500,7 +582,7 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
             <Presentation size={18} />
             <span>Apresentar</span>
           </button>
-          <details className="export-menu">
+          <details className="export-menu" ref={menu}>
             <summary aria-label="Mais opções">
               <Ellipsis size={21} />
             </summary>
@@ -509,6 +591,18 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
                 e.currentTarget.closest("details")?.removeAttribute("open")
               }
             >
+              {!demo && (
+                <button
+                  disabled={sync.refreshing || pending}
+                  onClick={() => {
+                    if (hasPendingChanges(store.saveStatus)) void sync.save();
+                    else void sync.refresh(true);
+                  }}
+                >
+                  <RefreshCw size={16} />
+                  Sincronizar agora
+                </button>
+              )}
               <button onClick={() => setMode("history")}>
                 <History size={16} />
                 Histórico
@@ -521,7 +615,9 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
                 <Upload size={16} />
                 Importar JSON
               </button>
-              <button onClick={() => exportPng()}>
+              <button
+                onClick={() => runTool("Gerando imagem…", () => exportPng())}
+              >
                 <ImageDown size={16} />
                 Imagem PNG
               </button>
@@ -529,25 +625,36 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
                 <FileJson size={16} />
                 Projeto JSON
               </button>
-              <button onClick={() => exportPng(true)}>
+              <button
+                onClick={() =>
+                  runTool("Preparando impressão…", () => exportPng(true))
+                }
+              >
                 <Download size={16} />
                 Imprimir / PDF
               </button>
               {!demo && (
-                <button onClick={shareProject}>
+                <button onClick={() => runTool("Criando link…", shareProject)}>
                   <Share2 size={16} />
                   Compartilhar
                 </button>
               )}
               <button onClick={() => setHelpOpen(true)}>
                 <HelpCircle size={16} />
-                Atalhos
+                {compact ? "Gestos e dicas" : "Atalhos"}
               </button>
             </div>
           </details>
         </div>
       </header>
       <div className="editor-workspace">
+        {!demo && <SyncNotice sync={sync} download={exportJson} />}
+        {working && (
+          <div className="tool-progress mf-progress" role="status">
+            <i className="mf-spinner" />
+            {working}
+          </div>
+        )}
         {libraryOpen && (
           <button
             aria-label="Cancelar"
@@ -563,7 +670,7 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
         </div>
         <div
           ref={wrapper}
-          className="flow-wrap"
+          className={compact && overview ? "flow-wrap overview" : "flow-wrap"}
           onDrop={onDrop}
           onDragOver={(event) => {
             event.preventDefault();
@@ -572,13 +679,21 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
         >
           <ReactFlow
             nodes={store.nodes}
+            ariaLabelConfig={{
+              "controls.zoomIn.ariaLabel": "Aproximar",
+              "controls.zoomOut.ariaLabel": "Afastar",
+              "controls.fitView.ariaLabel": "Ajustar visualização",
+            }}
             edges={store.edges}
             nodeTypes={nodeTypes}
             onNodesChange={store.onNodesChange}
             onEdgesChange={store.onEdgesChange}
             isValidConnection={(link) => link.source !== link.target}
             onConnect={store.onConnect}
-            nodesDraggable={slide === null}
+            nodeDragThreshold={compact ? 7 : 2}
+            nodeClickDistance={compact ? 7 : 2}
+            paneClickDistance={compact ? 7 : 2}
+            nodesDraggable={slide === null && !connecting}
             nodesConnectable={slide === null}
             elementsSelectable={slide === null}
             onNodeClick={(_, node) => {
@@ -598,13 +713,10 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
               }
               store.selectNode(node.id);
               setEditing(false);
-              if (
-                window.matchMedia("(max-width:800px)").matches &&
-                flow.getZoom() < 0.9
-              ) {
+              if (compact && flow.getZoom() < 0.72) {
                 flow.fitView({
                   nodes: [node],
-                  maxZoom: 1.15,
+                  maxZoom: 0.97,
                   padding: 0.24,
                   duration: 230,
                 });
@@ -627,19 +739,18 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
             snapGrid={[12, 12]}
             onNodeDragStop={store.commitSnapshot}
             onMoveEnd={(event, viewport) => {
-              if (event && slide === null) store.setViewport(viewport);
+              if (event && slide === null) {
+                manualView.current = true;
+                store.setViewport(viewport);
+              }
             }}
-            defaultViewport={initialGraph.project.viewport}
-            fitView={
-              demo ||
-              (initialGraph.project.viewport.x === 0 &&
-                initialGraph.project.viewport.y === 0)
-            }
-            fitViewOptions={{ padding: 0.28, maxZoom: 1 }}
+            fitView
+            fitViewOptions={{ padding: canvasPadding(compact), maxZoom: 1 }}
             minZoom={0.2}
             maxZoom={2.4}
             deleteKeyCode={null}
-            selectionOnDrag
+            selectionOnDrag={!compact}
+            panOnDrag={compact ? true : [1, 2]}
             multiSelectionKeyCode="Shift"
           >
             <Background
@@ -654,7 +765,20 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
               nodeColor={(node) => String(node.data?.color ?? "#0b68d7")}
               maskColor="rgba(240,246,252,.72)"
             />
-            <Controls showInteractive={false} />
+            <Controls
+              showInteractive={false}
+              onZoomIn={() => {
+                manualView.current = true;
+              }}
+              onZoomOut={() => {
+                manualView.current = true;
+              }}
+              onFitView={() => {
+                manualView.current = false;
+              }}
+              showFitView={!compact || Boolean(selected)}
+              fitViewOptions={{ padding: canvasPadding(compact), maxZoom: 1 }}
+            />
           </ReactFlow>
           {selected && rename === selected.id && (
             <form
@@ -730,7 +854,23 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
               ) : (
                 !rename &&
                 selected && (
-                  <nav className="node-actions">
+                  <nav className="node-actions" aria-label="Ações do bloco">
+                    {compact && (
+                      <div className="picked-block">
+                        <span
+                          style={{
+                            background: selected.data.color || "#1169d8",
+                          }}
+                        />
+                        <strong>{selected.data.title}</strong>
+                        <button
+                          aria-label="Desmarcar bloco"
+                          onClick={clearSelection}
+                        >
+                          <X />
+                        </button>
+                      </div>
+                    )}
                     <button
                       onClick={() => {
                         setEditing(true);
@@ -746,7 +886,7 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
                       <Pencil />
                       Editar
                     </button>
-                    <button onClick={branch}>
+                    <button className="branch-button" onClick={branch}>
                       <Plus />
                       Ramo
                     </button>
@@ -754,8 +894,7 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
                       onClick={() => {
                         setEditing(false);
                         setConnecting(selected.id);
-                        if (window.matchMedia("(max-width:800px)").matches)
-                          fit();
+                        if (compact) fit();
                       }}
                     >
                       <Link2 />
@@ -789,6 +928,15 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
                   <Sparkles />
                   Texto
                 </button>
+                {compact && (
+                  <button
+                    onClick={() => setMode("find")}
+                    aria-label="Buscar bloco no mapa"
+                  >
+                    <Search />
+                    Buscar
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     store.replaceDrawing(
@@ -829,7 +977,11 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
             className="sr-only"
             type="file"
             accept="application/json,.json"
-            onChange={(event) => importJson(event.target.files?.[0])}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void runTool("Lendo arquivo…", () => importJson(file));
+              event.target.value = "";
+            }}
           />
           {!store.nodes.length ? (
             <div className="canvas-empty">
@@ -842,10 +994,10 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
           <button
             className="sheet-dismiss"
             aria-label="Dispensar propriedades"
-            onClick={() => setEditing(false)}
+            onClick={clearSelection}
           />
         )}
-        <PropertiesPanel />
+        <PropertiesPanel onClose={clearSelection} />
       </div>
       <StudioTools mode={mode} close={() => setMode("")} />
       {helpOpen ? (
@@ -854,45 +1006,82 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
             className="shortcut-modal"
             onClick={(event) => event.stopPropagation()}
           >
-            <button className="modal-close" onClick={() => setHelpOpen(false)}>
+            <button
+              aria-label="Fechar ajuda"
+              className="modal-close"
+              onClick={() => setHelpOpen(false)}
+            >
               ×
             </button>
-            <span className="eyebrow">ATALHOS</span>
-            <h2>Atalhos do editor</h2>
-            <dl>
-              <div>
-                <dt>F2 ou duplo clique</dt>
-                <dd>Renomear bloco</dd>
-              </div>
-              <div>
-                <dt>⌘/Ctrl + Enter</dt>
-                <dd>Criar ramo</dd>
-              </div>
-              <div>
-                <dt>⌘/Ctrl + F</dt>
-                <dd>Buscar no mapa</dd>
-              </div>
-              <div>
-                <dt>⌘/Ctrl + C / V</dt>
-                <dd>Copiar e colar seleção</dd>
-              </div>
-              <div>
-                <dt>⌘/Ctrl + D</dt>
-                <dd>Duplicar blocos</dd>
-              </div>
-              <div>
-                <dt>Shift + clique</dt>
-                <dd>Selecionar vários</dd>
-              </div>
-              <div>
-                <dt>⌘/Ctrl + Z</dt>
-                <dd>Desfazer</dd>
-              </div>
-              <div>
-                <dt>Delete</dt>
-                <dd>Excluir seleção</dd>
-              </div>
-            </dl>
+            {compact ? (
+              <>
+                <span className="eyebrow">MAPA FÁCIL</span>
+                <h2>Gestos e dicas</h2>
+                <dl>
+                  <div>
+                    <dt>Toque</dt>
+                    <dd>Selecione um bloco para editar ou criar um ramo.</dd>
+                  </div>
+                  <div>
+                    <dt>Dois toques</dt>
+                    <dd>Renomeie o bloco.</dd>
+                  </div>
+                  <div>
+                    <dt>Arraste</dt>
+                    <dd>Mova um bloco ou deslize o fundo para navegar.</dd>
+                  </div>
+                  <div>
+                    <dt>Dois dedos</dt>
+                    <dd>Aproxime ou afaste para ajustar o zoom.</dd>
+                  </div>
+                  <div>
+                    <dt>Conectar</dt>
+                    <dd>
+                      Selecione a origem, toque em Conectar e depois no destino.
+                    </dd>
+                  </div>
+                </dl>
+              </>
+            ) : (
+              <>
+                <span className="eyebrow">ATALHOS</span>
+                <h2>Atalhos do editor</h2>
+                <dl>
+                  <div>
+                    <dt>F2 ou duplo clique</dt>
+                    <dd>Renomear bloco</dd>
+                  </div>
+                  <div>
+                    <dt>⌘/Ctrl + Enter</dt>
+                    <dd>Criar ramo</dd>
+                  </div>
+                  <div>
+                    <dt>⌘/Ctrl + F</dt>
+                    <dd>Buscar no mapa</dd>
+                  </div>
+                  <div>
+                    <dt>⌘/Ctrl + C / V</dt>
+                    <dd>Copiar e colar seleção</dd>
+                  </div>
+                  <div>
+                    <dt>⌘/Ctrl + D</dt>
+                    <dd>Duplicar blocos</dd>
+                  </div>
+                  <div>
+                    <dt>Shift + clique</dt>
+                    <dd>Selecionar vários</dd>
+                  </div>
+                  <div>
+                    <dt>⌘/Ctrl + Z</dt>
+                    <dd>Desfazer</dd>
+                  </div>
+                  <div>
+                    <dt>Delete</dt>
+                    <dd>Excluir seleção</dd>
+                  </div>
+                </dl>
+              </>
+            )}
           </section>
         </div>
       ) : null}
@@ -900,22 +1089,26 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
   );
 }
 
-export function EditorCanvas({ initialGraph }: { initialGraph: ProjectGraph }) {
+export function EditorCanvas({
+  initialGraph,
+  revision = 0,
+}: {
+  initialGraph: ProjectGraph;
+  revision?: number;
+}) {
   useLayoutEffect(() => {
     const state = useEditorStore.getState();
     if (
       initialGraph.project.id === "demo" ||
-      state.projectId !== initialGraph.project.id
+      state.projectId !== initialGraph.project.id ||
+      (state.revision < revision && !hasPendingChanges(state.saveStatus))
     ) {
-      state.hydrate(initialGraph);
+      state.hydrate(initialGraph, revision);
     }
-  }, [initialGraph]);
+  }, [initialGraph, revision]);
   return (
     <ReactFlowProvider>
-      <Canvas
-        key={initialGraph.nodes[0]?.id ?? initialGraph.project.id}
-        initialGraph={initialGraph}
-      />
+      <Canvas key={initialGraph.project.id} initialGraph={initialGraph} />
     </ReactFlowProvider>
   );
 }

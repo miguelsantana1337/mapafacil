@@ -47,6 +47,7 @@ export function NodeLibrary({
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          aria-label="Buscar tipo de bloco"
           placeholder="Buscar bloco"
         />
       </label>
@@ -63,7 +64,10 @@ export function NodeLibrary({
                   return (
                     <button
                       key={item.type}
-                      onClick={() => onAdd(item.type)}
+                      onClick={() => {
+                        onAdd(item.type);
+                        setQuery("");
+                      }}
                       draggable
                       onDragStart={(event) => {
                         event.dataTransfer.setData(

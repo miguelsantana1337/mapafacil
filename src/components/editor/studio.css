@@ -330,7 +330,7 @@
     display: none;
   }
 }
-@media (max-width: 800px) {
+@media (max-width: 800px), (max-width: 1024px) and (max-height: 500px) {
   .studio .editor-topbar {
     padding: 0 8px;
     height: 64px;
@@ -419,9 +419,7 @@
   .studio .react-flow__controls {
     bottom: 88px;
   }
-  .studio .node-actions {
-    top: 12px;
-  }
+
   .studio .sheet-dismiss {
     z-index: 18;
   }
@@ -500,4 +498,518 @@
 .library-search:focus-within {
   box-shadow: 0 0 0 2px #90baff;
   border-radius: 6px;
+}
+
+.studio .studio-name small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #486581;
+}
+.studio .studio-name small:is(.saved, .idle) svg {
+  color: #008463;
+}
+.studio .studio-name small.error {
+  color: #b32730;
+}
+.studio .studio-name small.saving {
+  color: #075dcc;
+}
+.finish-block {
+  display: none;
+}
+.studio .library-search input,
+.studio .properties-scroll label {
+  min-width: 0;
+}
+.studio .journey-node__copy strong,
+.studio .journey-node__copy p {
+  overflow-wrap: anywhere;
+}
+.studio .journey-node__copy p {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.studio .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid #d6e2f3;
+  box-shadow: var(--dock-shadow);
+  border-radius: 13px;
+}
+.studio .react-flow__controls-button {
+  width: 36px;
+  height: 36px;
+  color: #284363;
+}
+.studio .react-flow__controls-button svg {
+  max-width: 15px;
+  max-height: 15px;
+}
+.studio .react-flow__controls button:last-child {
+  border-bottom: none;
+}
+.sync-notice,
+.tool-progress {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #f1d6b6;
+  border-radius: 14px;
+  background: #fff9ec;
+  color: #844318;
+  padding: 10px 14px;
+  font-size: 13px;
+  line-height: 1.38;
+  box-shadow: var(--dock-shadow);
+}
+.sync-notice svg {
+  flex: none;
+}
+.sync-notice button {
+  text-decoration: underline;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 650;
+  min-height: 36px;
+}
+.tool-progress {
+  background: white;
+  color: #0865d8;
+  border-color: #cfdef6;
+}
+.studio-dialog .mf-progress {
+  padding: 10px;
+  color: var(--blue);
+  font-size: 14px;
+}
+.studio-dialog button.primary .mf-progress {
+  color: white;
+}
+.studio-dialog header button {
+  min-width: 40px;
+  min-height: 40px;
+  justify-content: center;
+}
+.studio .panel-heading strong,
+.studio-dialog header strong {
+  font-weight: 700;
+}
+.studio .panel-heading button {
+  min-width: 42px;
+  height: 42px;
+}
+.studio .export-menu[open] summary {
+  background: #eaf3ff;
+  color: #085bb9;
+}
+.studio .export-menu > div button {
+  justify-content: flex-start;
+}
+.studio .export-menu > div button:last-child {
+  font-size: 13px;
+  padding: 0 12px;
+}
+.studio .export-menu > div {
+  top: calc(100% + 6px);
+  width: 222px;
+  overscroll-behavior: contain;
+}
+@media (max-width: 1100px) {
+  .studio.editing .node-actions,
+  .studio.editing .canvas-command-rail,
+  .studio.editing .react-flow__controls {
+    display: none;
+  }
+}
+@media (max-width: 800px), (max-width: 1024px) and (max-height: 500px) {
+  body:has(.editor-shell.studio) {
+    overscroll-behavior: none;
+    overflow: hidden;
+  }
+  .studio.editor-shell {
+    --header: 62px;
+    --safe-bottom: max(env(safe-area-inset-bottom), 12px);
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: var(--visible-top, 0px);
+    height: var(--visible-height, 100dvh);
+    display: flex;
+    flex-direction: column;
+  }
+  .studio .editor-topbar {
+    flex: none;
+    height: var(--header);
+    padding: 0 max(6px, env(safe-area-inset-right)) 0
+      max(2px, env(safe-area-inset-left));
+    gap: 0;
+  }
+  .studio .editor-workspace {
+    min-height: 0;
+    flex: 1;
+    height: auto;
+  }
+  .studio .editor-topbar__left > a,
+  .studio .editor-topbar__center button,
+  .studio .editor-topbar__right .play,
+  .studio .export-menu summary {
+    width: 42px;
+    height: 44px;
+    flex: none;
+    justify-content: center;
+  }
+  .studio .editor-topbar__right .play {
+    height: 38px;
+    width: 38px;
+    min-width: 38px;
+    margin: 0 2px;
+  }
+  .studio .editor-topbar__right .play span {
+    display: none;
+  }
+  .studio .editor-topbar__center button:last-child {
+    display: none;
+  }
+  .studio .studio-name small {
+    font-size: 11px;
+    line-height: 16px;
+    min-width: 0;
+  }
+  .studio .studio-name input {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    line-height: 24px;
+    text-overflow: ellipsis;
+  }
+  .studio .editor-topbar:has(.studio-name input:focus) .editor-topbar__center {
+    display: none;
+  }
+  .studio .editor-topbar:has(.studio-name input:focus) {
+    grid-template-columns: 1fr auto;
+  }
+  .studio .export-menu > div {
+    max-height: calc(var(--visible-height, 100dvh) - 84px);
+  }
+  .studio .export-menu > div button {
+    min-height: 44px;
+    gap: 11px;
+    font-size: 14px;
+  }
+  .studio :is(button, summary, .journey-node, .editor-topbar a) {
+    touch-action: manipulation;
+  }
+  .studio .react-flow__node .journey-node {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .studio .react-flow__controls {
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    bottom: calc(var(--safe-bottom) + 80px);
+    margin: 0;
+  }
+  .studio .react-flow__controls-button {
+    width: 42px;
+    height: 42px;
+  }
+  .studio:not(.has-selection) .react-flow__controls {
+    flex-direction: row;
+  }
+  .studio:not(.has-selection) .react-flow__controls button {
+    border-bottom: 0;
+  }
+  .studio:not(.has-selection) .react-flow__controls button + button {
+    border-left: 1px solid #dae3ef;
+  }
+  .studio.has-selection .react-flow__controls {
+    bottom: calc(var(--safe-bottom) + 122px);
+  }
+  .studio .canvas-command-rail,
+  .studio .node-actions {
+    position: absolute;
+    top: auto;
+    bottom: var(--safe-bottom);
+    width: min(436px, calc(100% - 20px));
+    padding: 5px;
+    gap: 2px;
+    overflow: hidden;
+    border-radius: 19px;
+    box-shadow:
+      0 7px 22px #15376421,
+      0 2px 4px #112a4712;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .studio .canvas-command-rail button,
+  .studio .node-actions button {
+    padding: 0;
+    min-width: 0;
+    min-height: 52px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    gap: 5px;
+    touch-action: manipulation;
+  }
+  .studio :is(.canvas-command-rail, .node-actions) svg {
+    width: 20px;
+    height: 20px;
+  }
+  .studio :is(.canvas-command-rail, .node-actions) button:active {
+    transform: scale(0.94);
+  }
+  .studio .node-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 4px 6px 6px;
+  }
+  .studio .node-actions .branch-button {
+    background: #126ce1;
+  }
+  .studio .node-actions .picked-block {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-left: 12px;
+    border-bottom: 1px solid #ffffff24;
+    margin-bottom: 3px;
+  }
+  .studio .picked-block span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex: none;
+    box-shadow: 0 0 0 2px #ffffff4f;
+  }
+  .studio .picked-block strong {
+    font-size: 14px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+  }
+  .studio .picked-block button {
+    min-height: 40px;
+    height: 40px;
+    width: 44px;
+    flex: none;
+  }
+  .studio:has(.node-actions) .canvas-command-rail,
+  .studio:has(.rename) .canvas-command-rail,
+  .studio.editing .node-actions,
+  .studio.editing .canvas-command-rail {
+    display: none;
+  }
+  .studio .connect-tip {
+    font-size: 14px;
+    top: 12px;
+    min-height: 44px;
+  }
+  .studio .library-wrap,
+  .studio.editing .properties-panel {
+    max-height: 100%;
+    height: min(63dvh, 540px);
+    border: 0;
+    padding: 0 0 env(safe-area-inset-bottom);
+    overflow: hidden;
+  }
+  .studio .node-library {
+    min-height: 0;
+    height: 100%;
+  }
+  .studio .library-scroll,
+  .studio .properties-scroll {
+    min-height: 0;
+    flex: 1;
+    overscroll-behavior: contain;
+    scroll-padding: 16px;
+  }
+  .studio .panel-heading {
+    height: 62px;
+    padding: 3px 12px 0 18px;
+  }
+  .studio .panel-heading strong {
+    font-size: 18px;
+  }
+  .studio .library-search {
+    height: 44px;
+  }
+  .studio .properties-panel .panel-heading button {
+    padding: 0 12px;
+    background: #e9f3ff;
+    color: #075abd;
+    border-radius: 12px;
+  }
+  .studio .properties-panel .panel-heading button > svg {
+    display: none;
+  }
+  .studio .finish-block {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    letter-spacing: 0;
+    font-size: 13px;
+    text-transform: none;
+    color: #075abd;
+  }
+  .studio .properties-scroll :is(input, select) {
+    min-height: 46px;
+  }
+  .studio .properties-scroll label,
+  .studio .properties-scroll legend {
+    font-size: 13px;
+  }
+  .studio .properties-scroll label {
+    margin-bottom: 13px;
+  }
+  .studio .properties-scroll textarea {
+    min-height: 74px;
+    line-height: 1.35;
+  }
+  .studio .properties-scroll .color-options {
+    justify-content: space-between;
+    max-width: 330px;
+    gap: 2px;
+  }
+  .studio .color-options button {
+    width: 42px;
+    height: 42px;
+    border-width: 5px;
+    box-shadow: none;
+  }
+  .studio .color-options button.active {
+    box-shadow: 0 0 0 2px #122748;
+  }
+  .studio .property-actions button,
+  .studio .panel-delete,
+  .studio .rename button {
+    min-height: 44px;
+  }
+  .studio .rename button {
+    min-width: 42px;
+  }
+  .studio .rename {
+    gap: 3px;
+    top: 8px;
+  }
+  .studio .slides {
+    bottom: var(--safe-bottom);
+  }
+  .studio-dialog {
+    max-height: min(85dvh, 640px);
+    padding: 17px;
+  }
+  .studio-dialog :is(input, textarea) {
+    font-size: 16px;
+  }
+  .studio-dialog > button {
+    min-height: 46px;
+  }
+  .studio .react-flow__attribution {
+    font-size: 8px;
+  }
+}
+@media (max-width: 365px) {
+  .studio .editor-topbar__center button,
+  .studio .editor-topbar__left > a,
+  .studio .export-menu summary {
+    width: 37px;
+  }
+  .studio .canvas-command-rail button {
+    font-size: 10px;
+  }
+  .studio .studio-name small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 500px) and (min-width: 600px) and (max-width: 1024px) {
+  .studio.editor-shell {
+    --header: 52px;
+    --safe-bottom: 7px;
+  }
+  .studio .library-wrap,
+  .studio.editing .properties-panel {
+    inset: 0 0 0 auto;
+    width: min(47vw, 360px);
+    height: 100%;
+    border-radius: 16px 0 0 16px;
+  }
+  .studio .library-wrap.is-open,
+  .studio.editing .properties-panel {
+    right: 0;
+    left: auto;
+  }
+  .studio .panel-heading {
+    height: 54px;
+  }
+  .studio .canvas-command-rail,
+  .studio .node-actions {
+    width: min(420px, 75vw);
+  }
+  .studio .react-flow__controls,
+  .studio.has-selection .react-flow__controls {
+    bottom: 12px;
+  }
+  .studio .node-actions button,
+  .studio .canvas-command-rail button {
+    flex-direction: row;
+    min-height: 42px;
+    height: 42px;
+  }
+  .studio .picked-block button {
+    height: 36px;
+    min-height: 36px;
+  }
+}
+.studio .overview:not(.exporting) .journey-node__copy strong {
+  font-size: 20px;
+  line-height: 1.15;
+  margin-top: 0;
+}
+.studio .overview:not(.exporting) .journey-node__copy > span,
+.studio .overview:not(.exporting) .journey-node__copy p {
+  display: none;
+}
+.studio .overview:not(.exporting) .journey-node {
+  min-height: 74px;
+  max-width: 265px;
+  min-width: 230px;
+}
+.studio .overview:not(.exporting) .journey-node__icon {
+  width: 32px;
+  height: 32px;
+}
+.studio .overview:not(.exporting) .journey-handle {
+  width: 11px !important;
+  height: 11px !important;
+}
+.studio-dialog .map-result i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+.studio-dialog .map-result span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-weight: 650;
+}
+.studio-dialog .map-result small {
+  font-size: 12px;
+  font-weight: 450;
+  color: #526988;
 }

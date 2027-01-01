@@ -1,3 +1,4 @@
+import { RefreshProjects } from "@/components/dashboard/refresh-projects";
 import Image from "next/image";
 import Link from "next/link";
 import { FolderOpen, LayoutTemplate, Plus, Settings } from "lucide-react";
@@ -83,6 +84,12 @@ export default async function DashboardPage() {
             Novo projeto
           </Link>
         </header>
+        {!demo && (
+          <RefreshProjects
+            count={projects.length}
+            latest={projects[0]?.updated_at}
+          />
+        )}
         {projects.length ? (
           <ProjectDashboard projects={projects} />
         ) : (

@@ -1,4 +1,6 @@
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { Mail, UserRound } from "lucide-react";
+import { PasswordField } from "./password-field";
 import Link from "next/link";
 import { SubmitButton } from "./submit-button";
 
@@ -63,44 +65,50 @@ export function AuthCard({
         {mode === "signup" ? (
           <label>
             Seu nome
-            <input name="name" required autoComplete="name" />
+            <span className="auth-input">
+              <UserRound size={18} aria-hidden />
+              <input
+                name="name"
+                required
+                autoComplete="name"
+                placeholder="Como podemos te chamar?"
+                maxLength={100}
+              />
+            </span>
           </label>
         ) : null}
         <label>
           E-mail
-          <input name="email" type="email" required autoComplete="email" />
-        </label>
-        {mode !== "reset" ? (
-          <label>
-            Senha
+          <span className="auth-input">
+            <Mail size={18} aria-hidden />
             <input
-              name="password"
-              type="password"
+              name="email"
+              type="email"
               required
-              minLength={8}
-              autoComplete={
-                mode === "login" ? "current-password" : "new-password"
-              }
+              autoComplete="email"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="voce@exemplo.com"
             />
-            {mode === "signup" ? (
-              <small>Use pelo menos 8 caracteres.</small>
-            ) : null}
-          </label>
-        ) : null}
+          </span>
+        </label>
+        {mode !== "reset" && <PasswordField mode={mode} />}
         <SubmitButton label={label} />
       </form>
       {mode === "login" ? (
-        <>
-          <Link className="quiet-auth-link" href="/recuperar-senha">
-            Esqueci minha senha
-          </Link>
-          <p className="auth-switch">
-            Ainda não tem conta? <Link href="/cadastro">Criar agora</Link>
-          </p>
-        </>
+        <p className="auth-switch">
+          Ainda não tem conta? <Link href="/cadastro">Criar conta</Link>
+        </p>
       ) : (
         <p className="auth-switch">
-          Já possui conta? <Link href="/login">Entrar</Link>
+          {mode === "reset" ? (
+            <Link href="/login">Voltar ao login</Link>
+          ) : (
+            <>
+              Já possui conta? <Link href="/login">Entrar</Link>
+            </>
+          )}
         </p>
       )}
     </div>
