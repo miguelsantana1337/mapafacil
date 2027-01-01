@@ -1,7 +1,9 @@
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createProject } from "@/features/projects/actions";
 import type { ProjectTemplate } from "@/features/editor/templates";
 
 export function TemplateCardForm({ template }: { template: ProjectTemplate }) {
+  const demo = !isSupabaseConfigured();
   const { nodes, edges } = template.build("preview", template.name);
   const xs = nodes.map((n) => n.position.x);
   const ys = nodes.map((n) => n.position.y);
@@ -19,12 +21,19 @@ export function TemplateCardForm({ template }: { template: ProjectTemplate }) {
     ]),
   );
   return (
-    <form action={createProject} className="template-card template-create-card">
+    <form
+      action={demo ? "/app/projects/demo" : createProject}
+      className="template-card template-create-card"
+    >
       <input type="hidden" name="template" value={template.id} />
-      <input type="hidden" name="name" value={template.name} />
+      {!demo && <input type="hidden" name="name" value={template.name} />}
       <button
         type="submit"
-        aria-label={`Criar projeto com o modelo ${template.name}`}
+        aria-label={
+          demo
+            ? `Testar ${template.name}`
+            : `Criar projeto com o modelo ${template.name}`
+        }
       >
         <div className={`template-art template-art--${template.projectType}`}>
           <svg width="100%" height="80" viewBox="0 0 180 84" aria-hidden="true">
@@ -68,7 +77,7 @@ export function TemplateCardForm({ template }: { template: ProjectTemplate }) {
         </div>
         <strong>{template.name}</strong>
         <span>{template.description}</span>
-        <small>Usar este modelo</small>
+        <small>{demo ? "Testar modelo" : "Usar este modelo"}</small>
       </button>
     </form>
   );
