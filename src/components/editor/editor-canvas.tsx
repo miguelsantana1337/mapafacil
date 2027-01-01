@@ -4,7 +4,7 @@ import "@xyflow/react/dist/style.css";
 import { Background, BackgroundVariant, Controls, MiniMap, ReactFlow, ReactFlowProvider, useReactFlow, type NodeTypes } from "@xyflow/react";
 import { AlignHorizontalSpaceAround, AlignVerticalSpaceAround, ArrowLeft, Copy, Download, Expand, FileJson, HelpCircle, ImageDown, Library, Redo2, Save, Share2, Undo2, Upload } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { JourneyNode } from "./journey-node";
 import { NodeLibrary } from "./node-library";
@@ -85,17 +85,31 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
   const createVersion = async () => { const result = await saveProjectVersion(store.exportGraph()); if (result.ok) toast.success(`Versão ${result.version} salva`); else toast.error(result.message); };
   const shareProject = async () => { const result = await enableProjectSharing(store.projectId); if (!result.ok || !result.token) return toast.error(result.message); const url = `${window.location.origin}/share/${result.token}`; await navigator.clipboard.writeText(url); toast.success("Link somente leitura copiado"); };
 
+  const demo = initialGraph.project.id === "demo";
+  function insertBlock(type: ProjectNodeType) {
+    const bounds = wrapper.current?.getBoundingClientRect();
+    if (!bounds) return;
+    const center = flow.screenToFlowPosition({ x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
+    const position = { x: center.x - 100, y: center.y - 35 };
+    while (store.nodes.some(node => Math.abs(node.position.x - position.x) < 205 && Math.abs(node.position.y - position.y) < 95)) {
+      position.y += 105;
+    }
+    store.addNode(type, position);
+    setLibraryOpen(false);
+    flow.setCenter(position.x + 100, position.y + 35, { zoom: Math.max(flow.getZoom(), 0.8) });
+  }
+
   const status = { idle: "Pronto", dirty: "Alterações locais", saving: "Salvando…", saved: "Salvo", error: "Falha ao salvar" }[store.saveStatus];
 
   return (
     <main className="editor-shell">
       <header className="editor-topbar">
-        <div className="editor-topbar__left"><Link href="/app" aria-label="Voltar ao dashboard"><ArrowLeft size={19} /></Link><span className="topbar-divider" /><input value={store.projectName} onChange={(event) => store.setProjectName(event.target.value)} aria-label="Nome do projeto" /></div>
-        <div className="editor-topbar__center"><button onClick={store.undo} aria-label="Desfazer"><Undo2 size={17} /></button><button onClick={store.redo} aria-label="Refazer"><Redo2 size={17} /></button><span className={`save-pill save-pill--${store.saveStatus}`}>{status}</span></div>
-        <div className="editor-topbar__right"><button onClick={() => setLibraryOpen((open) => !open)} className="mobile-library"><Library size={16} />Blocos</button><button onClick={createVersion} title="Salvar versão"><Save size={16} />Versão</button><button onClick={shareProject} title="Compartilhar somente leitura"><Share2 size={16} />Compartilhar</button><details className="export-menu"><summary><Download size={16} />Exportar</summary><div><button onClick={exportPng}><ImageDown size={15} />Imagem PNG</button><button onClick={exportJson}><FileJson size={15} />Projeto JSON</button><button onClick={() => window.print()}><Download size={15} />Imprimir / PDF</button></div></details></div>
+        <div className="editor-topbar__left"><Link href={demo ? "/" : "/app"} aria-label="Voltar"><ArrowLeft size={19} /></Link><span className="topbar-divider" /><input value={store.projectName} onChange={(event) => store.setProjectName(event.target.value)} aria-label="Nome do projeto" /></div>
+        <div className="editor-topbar__center"><button onClick={store.undo} aria-label="Desfazer"><Undo2 size={17} /></button><button onClick={store.redo} aria-label="Refazer"><Redo2 size={17} /></button><span className={`save-pill save-pill--${store.saveStatus}`}>{demo ? "Demonstração · sem salvamento" : status}</span></div>
+        <div className="editor-topbar__right"><button onClick={() => setLibraryOpen((open) => !open)} className="mobile-library"><Library size={16} />Blocos</button>{!demo && <><button onClick={createVersion} title="Salvar versão"><Save size={16} />Versão</button><button onClick={shareProject} title="Compartilhar somente leitura"><Share2 size={16} />Compartilhar</button></>}<details className="export-menu"><summary aria-label="Exportar"><Download size={16} />Exportar</summary><div><button onClick={exportPng}><ImageDown size={15} />Imagem PNG</button><button onClick={exportJson}><FileJson size={15} />Projeto JSON</button><button onClick={() => window.print()}><Download size={15} />Imprimir / PDF</button></div></details></div>
       </header>
       <div className="editor-workspace">
-        <div className={libraryOpen ? "library-wrap is-open" : "library-wrap"}><NodeLibrary onClose={() => setLibraryOpen(false)} /></div>
+        <div className={libraryOpen ? "library-wrap is-open" : "library-wrap"}><NodeLibrary onAdd={insertBlock} onClose={() => setLibraryOpen(false)} /></div>
         <div ref={wrapper} className="flow-wrap" onDrop={onDrop} onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = "move"; }}>
           <ReactFlow nodes={store.nodes} edges={store.edges} nodeTypes={nodeTypes} onNodesChange={store.onNodesChange} onEdgesChange={store.onEdgesChange} onConnect={store.onConnect} onNodeClick={(_, node) => store.selectNode(node.id)} onEdgeClick={(_, edge) => store.selectEdge(edge.id)} onPaneClick={() => { store.selectNode(null); store.selectEdge(null); }} onNodeDragStop={store.commitSnapshot} onMoveEnd={(_, viewport) => store.setViewport(viewport)} defaultViewport={initialGraph.project.viewport} fitView fitViewOptions={{ padding: 0.28, maxZoom: 1 }} minZoom={0.2} maxZoom={2.4} deleteKeyCode={null} selectionOnDrag multiSelectionKeyCode="Shift">
             <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="#c8d6e7" />
@@ -104,7 +118,7 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
           </ReactFlow>
           <nav className="canvas-command-rail" aria-label="Comandos do canvas"><button onClick={store.duplicateSelected} title="Duplicar (Ctrl/⌘ D)"><Copy size={17} /></button><button onClick={() => store.alignSelected("horizontal")} title="Alinhar horizontalmente"><AlignHorizontalSpaceAround size={17} /></button><button onClick={() => store.alignSelected("vertical")} title="Alinhar verticalmente"><AlignVerticalSpaceAround size={17} /></button><button onClick={() => flow.fitView({ padding: 0.25, maxZoom: 1 })} title="Enquadrar mapa"><Expand size={17} /></button><button onClick={() => fileInput.current?.click()} title="Importar JSON"><Upload size={17} /></button><button onClick={() => setHelpOpen(true)} title="Atalhos"><HelpCircle size={17} /></button></nav>
           <input ref={fileInput} className="sr-only" type="file" accept="application/json,.json" onChange={(event) => importJson(event.target.files?.[0])} />
-          {!store.nodes.length ? <div className="canvas-empty"><strong>Comece adicionando um bloco</strong><span>Arraste um item da biblioteca para o canvas.</span></div> : null}
+          {!store.nodes.length ? <div className="canvas-empty"><strong>Comece adicionando um bloco</strong><span>Selecione um item em Blocos.</span></div> : null}
         </div>
         <PropertiesPanel />
       </div>
@@ -114,8 +128,11 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
 }
 
 export function EditorCanvas({ initialGraph }: { initialGraph: ProjectGraph }) {
-  if (useEditorStore.getState().projectId !== initialGraph.project.id) {
-    useEditorStore.getState().hydrate(initialGraph);
-  }
-  return <ReactFlowProvider><Canvas initialGraph={initialGraph} /></ReactFlowProvider>;
+  useLayoutEffect(() => {
+    const state = useEditorStore.getState();
+    if (initialGraph.project.id === "demo" || state.projectId !== initialGraph.project.id) {
+      state.hydrate(initialGraph);
+    }
+  }, [initialGraph]);
+  return <ReactFlowProvider><Canvas key={initialGraph.nodes[0]?.id ?? initialGraph.project.id} initialGraph={initialGraph} /></ReactFlowProvider>;
 }

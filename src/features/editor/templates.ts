@@ -60,9 +60,20 @@ const metaWhatsapp = (projectId: string, name: string) => {
   return graph(projectId, name, "funnel", [traffic, whatsapp, sale], [connect(traffic, whatsapp, "Clicou"), connect(whatsapp, sale, "Comprou")]);
 };
 
+function launch(projectId: string, name: string) {
+  const root = createCanvasNode("root", { x: 80, y: 240 }, "Lançamento");
+  const topics = ["Público", "Cronograma", "Divulgação", "Resultados"].map((title, index) => {
+    const node = createCanvasNode("topic", { x: 440, y: 45 + index * 130 }, title);
+    node.data.color = ["#8355df", "#db7714", "#dc5280", "#008c77"][index];
+    return node;
+  });
+  return graph(projectId, name, "mindmap", [root, ...topics], topics.map(node => connect(root, node)));
+}
+
 export const projectTemplates: ProjectTemplate[] = [
   { id: "mindmap-blank", name: "Mapa em branco", description: "Comece somente com uma ideia central.", projectType: "mindmap", nodeCount: 1, build: blank("mindmap") },
   { id: "funnel-blank", name: "Funil em branco", description: "Canvas livre para desenhar qualquer jornada.", projectType: "funnel", nodeCount: 1, build: blank("funnel") },
+  { id: "launch", name: "Lançamento", description: "Planeje público, datas, divulgação e resultados.", projectType: "mindmap", nodeCount: 5, build: launch },
   { id: "meta-whatsapp", name: "Meta Ads → WhatsApp", description: "Aquisição, conversa e venda.", projectType: "funnel", nodeCount: 3, build: metaWhatsapp },
   { id: "consulting", name: "Funil de consultoria", description: "Da campanha à proposta e venda.", projectType: "funnel", nodeCount: 7, build: consulting },
 ];
