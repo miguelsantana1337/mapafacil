@@ -1,7 +1,154 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, GitBranch, MousePointer2, Sparkles, Waypoints } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  ChartNoAxesCombined,
+  Map,
+  Megaphone,
+  MousePointer2,
+  Rocket,
+  Users,
+  Workflow,
+} from "lucide-react";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
+import "./home.css";
+
+const branches = [
+  [Users, "Público", "Quem queremos alcançar", "#8355df"],
+  [CalendarDays, "Cronograma", "Datas e entregas", "#db7714"],
+  [Megaphone, "Divulgação", "Canais e campanhas", "#dc5280"],
+  [ChartNoAxesCombined, "Resultados", "Metas e indicadores", "#008c77"],
+] as const;
 
 export default function MarketingPage() {
-  return <main className="marketing-page"><nav className="marketing-nav"><Image src="/assets/mapa-facil-horizontal.png" alt="Mapa Fácil" width={180} height={58} priority /><div><Link href="/login">Entrar</Link><Link className="primary-link" href="/cadastro">Criar meu mapa <ArrowRight size={16} /></Link></div></nav><section className="hero"><div className="hero-copy"><span className="eyebrow">Visual strategy builder</span><h1>Veja sua estratégia <em>antes</em> de colocá-la em movimento.</h1><p>Transforme ideias, processos e jornadas comerciais em mapas visuais claros — com liberdade para desenhar do seu jeito.</p><div className="hero-actions"><Link className="hero-primary" href="/cadastro">Começar gratuitamente <ArrowRight size={17} /></Link><Link className="hero-secondary" href="/app/projects/demo">Explorar o canvas</Link></div><small>Sem cartão. Seu primeiro projeto em poucos minutos.</small></div><div className="hero-blueprint" aria-label="Exemplo de funil visual"><div className="blueprint-label">JORNADA / CONSULTORIA</div><div className="blueprint-flow"><article className="bp-node violet"><MousePointer2 /><span>Meta Ads</span></article><i /><article className="bp-node blue"><Waypoints /><span>Landing page</span></article><i /><article className="bp-node amber"><GitBranch /><span>Qualificado?</span></article><div className="bp-branches"><b>SIM</b><b>NÃO</b></div><article className="bp-node green sale"><Sparkles /><span>Reunião → Venda</span></article></div></div></section><section className="promise-strip"><span>MAPAS MENTAIS</span><span>PROCESSOS</span><span>FUNIS VISUAIS</span><span>ESTRATÉGIAS</span></section></main>;
+  const demo = !isSupabaseConfigured();
+  return (
+    <main className="landing">
+      <nav aria-label="Principal">
+        <Image
+          src="/assets/mapa-facil-horizontal.png"
+          alt="Mapa Fácil"
+          width={166}
+          height={54}
+          priority
+        />
+        <Link href={demo ? "/app/templates" : "/login"}>
+          {demo ? "Modelos" : "Entrar"}
+        </Link>
+        <Link className="solid" href={demo ? "/app/new" : "/cadastro"}>
+          {demo ? "Novo mapa" : "Criar conta"} <ArrowRight size={16} />
+        </Link>
+      </nav>
+      <section>
+        <h1>
+          Suas ideias, <em>conectadas.</em>
+        </h1>
+        <p>
+          Organize ideias em mapas mentais e desenhe funis de venda em um espaço
+          visual que você pode editar do seu jeito.
+        </p>
+        <div className="start">
+          <Link
+            className="solid"
+            href={
+              demo ? "/app/projects/demo?template=mindmap-blank" : "/cadastro"
+            }
+          >
+            Criar meu mapa <ArrowRight size={18} />
+          </Link>
+          <Link href="/app/projects/demo?template=launch">
+            <MousePointer2 size={17} />
+            {demo ? "Testar exemplo" : "Testar sem cadastro"}
+          </Link>
+        </div>
+      </section>
+      <section className="sample" aria-label="Modelos interativos">
+        <div className="examples">
+          <label>
+            <input
+              className="sr-only"
+              type="radio"
+              name="example"
+              defaultChecked
+            />
+            <span>
+              <Map size={16} />
+              Mapa mental
+            </span>
+          </label>
+          <label>
+            <input
+              id="funnel"
+              className="sr-only"
+              type="radio"
+              name="example"
+            />
+            <span>
+              <Workflow size={16} />
+              Funil de vendas
+            </span>
+          </label>
+        </div>
+        <Link
+          className="diagram"
+          href="/app/projects/demo?template=launch"
+          aria-label="Abrir mapa de lançamento no editor"
+        >
+          <svg
+            viewBox="0 0 1000 300"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {branches.map(([, title, , color], i) => (
+              <path
+                key={title}
+                transform={`translate(${i > 1 ? 1000 : 0} ${i % 2 ? 300 : 0}) scale(${i > 1 ? -1 : 1} ${i % 2 ? -1 : 1})`}
+                d="M170 75 C350 75 290 150 445 150"
+                stroke={color}
+                strokeWidth="2.5"
+                fill="none"
+              />
+            ))}
+          </svg>
+          <strong>
+            <Rocket />
+            Lançamento
+          </strong>
+          {branches.map(([Icon, title, detail, color]) => (
+            <div
+              key={title}
+              style={{ "--accent": color } as React.CSSProperties}
+            >
+              <i>
+                <Icon />
+              </i>
+              <b>{title}</b>
+              <small>{detail}</small>
+            </div>
+          ))}
+        </Link>
+        <Link
+          className="sales"
+          href="/app/projects/demo?template=meta-whatsapp"
+        >
+          <b>
+            <Megaphone />
+            Meta Ads
+          </b>
+          <ArrowRight />
+          <b>
+            <Users />
+            Atendimento no WhatsApp
+          </b>
+          <ArrowRight />
+          <b>
+            <ChartNoAxesCombined />
+            Venda
+          </b>
+        </Link>
+        <small>Selecione o exemplo para editar no canvas</small>
+      </section>
+    </main>
+  );
 }

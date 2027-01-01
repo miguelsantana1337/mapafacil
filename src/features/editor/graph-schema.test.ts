@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { projectGraphSchema } from "./graph-schema";
-import { getTemplate } from "./templates";
+import { getTemplate, projectTemplates } from "./templates";
 
 describe("projectGraphSchema", () => {
-  it("aceita um template oficial", () => {
-    const graph = getTemplate("consulting").build("project-1", "Consultoria");
+  it.each(projectTemplates)("valida o modelo $name", (template) => {
+    const graph = template.build("project-1", template.name);
+    expect(graph.nodes).toHaveLength(template.nodeCount);
     expect(projectGraphSchema.safeParse(graph).success).toBe(true);
   });
 

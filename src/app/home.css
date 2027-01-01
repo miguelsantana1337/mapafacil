@@ -1,0 +1,302 @@
+.landing {
+  min-height: 100svh;
+  background: linear-gradient(white 29%, #eef6ff);
+  color: #102348;
+  padding-bottom: 44px;
+}
+.landing nav,
+.start,
+.landing nav a,
+.start a,
+.examples,
+.sample span,
+.diagram strong,
+.sales,
+.sales b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.landing nav {
+  height: 86px;
+  max-width: 1240px;
+  margin: auto;
+  padding: 0 5%;
+  font-size: 14px;
+  gap: 26px;
+  font-weight: 600;
+}
+.landing nav img {
+  margin-right: auto;
+}
+.landing .solid,
+.start a {
+  padding: 14px 22px;
+  border-radius: 12px;
+  font-weight: 650;
+}
+.landing .solid {
+  background: #0865df;
+  color: white;
+  box-shadow:
+    0 5px 14px #0764de25,
+    inset 0 1px #ffffff40;
+}
+.landing nav .solid {
+  padding: 11px 16px;
+}
+.landing .solid:hover {
+  background: #054eb7;
+  transform: translateY(-2px);
+}
+.landing section {
+  text-align: center;
+}
+.landing h1 {
+  font-size: clamp(46px, 6.3vw, 94px);
+  line-height: 1.06;
+  font-weight: 750;
+  letter-spacing: -0.055em;
+  margin: clamp(34px, 7vh, 95px) auto 20px;
+}
+.landing em {
+  font-style: normal;
+  color: #0865df;
+}
+.landing p {
+  max-width: 605px;
+  margin: auto;
+  padding: 0 15px;
+  font-size: 19px;
+  line-height: 1.55;
+  color: #526582;
+}
+.start {
+  margin: 29px auto 44px;
+  gap: 14px;
+}
+.start a + a,
+.examples {
+  background: white;
+  border: 1px solid #d5e1f0;
+  box-shadow: 0 3px 8px #143a6b09;
+}
+.start a + a:hover {
+  border-color: var(--blue);
+}
+.sample {
+  width: min(1120px, 94%);
+  margin: auto;
+  background:
+    radial-gradient(#bdd2ec 0.9px, transparent 1px) center/20px 20px,
+    #ffffffab;
+  border: 1px solid #d3e3f5;
+  box-shadow: 0 22px 55px #214c8312;
+  border-radius: 26px;
+  padding: 22px 0;
+}
+.examples {
+  width: max-content;
+  margin: auto;
+  border-radius: 13px;
+  padding: 4px;
+  cursor: pointer;
+  gap: 2px;
+}
+.sample input:focus-visible + span {
+  outline: 3px solid var(--blue);
+}
+.sample span {
+  font-size: 13px;
+  font-weight: 650;
+  padding: 9px 15px;
+  border-radius: 9px;
+  color: #536680;
+}
+.sample input:checked + span {
+  background: #e5f1ff;
+  color: #075ecb;
+}
+.diagram,
+.sales {
+  height: clamp(260px, 32vh, 360px);
+  position: relative;
+  max-width: 1000px;
+  margin: auto;
+}
+.diagram {
+  display: block;
+}
+.diagram > svg {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.diagram strong,
+.diagram div,
+.sales b {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  border-radius: 16px;
+  box-shadow:
+    0 10px 24px #244c8114,
+    0 2px 4px #244c8109;
+  border: 1px solid #d6e2ef;
+}
+.diagram strong {
+  background: #0865df;
+  color: white;
+  padding: 20px 26px;
+  font-size: 21px;
+  letter-spacing: -0.03em;
+  box-shadow:
+    0 0 0 6px #0865df14,
+    0 10px 24px #0865df30;
+}
+.diagram div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 13px;
+  align-items: center;
+  text-align: left;
+  padding: 16px;
+  width: 26%;
+  top: 25%;
+  left: 17%;
+}
+.diagram div:nth-of-type(even) {
+  top: 75%;
+}
+.diagram div:nth-of-type(n + 3) {
+  left: 83%;
+}
+.diagram i {
+  grid-row: span 2;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, white);
+  padding: 11px;
+  border-radius: 13px;
+}
+.sample small {
+  font-size: 12px;
+  color: #546886;
+}
+.sales {
+  display: none;
+  color: var(--blue);
+}
+.sales b {
+  position: static;
+  transform: none;
+  padding: 20px;
+}
+.sample:has(#funnel:checked) .diagram {
+  display: none;
+}
+.sample:has(#funnel:checked) .sales {
+  display: flex;
+}
+@media (max-width: 850px) {
+  .diagram div {
+    width: 30%;
+    padding: 10px;
+    column-gap: 6px;
+  }
+  .diagram div small {
+    display: none;
+  }
+  .diagram strong {
+    font-size: 16px;
+    padding: 15px;
+  }
+}
+@media (max-width: 650px) {
+  .landing nav {
+    gap: 12px;
+    height: 66px;
+    font-size: 13px;
+  }
+  .landing nav img {
+    width: 36%;
+  }
+  .landing nav .solid {
+    padding: 9px 11px;
+  }
+  .landing nav svg {
+    display: none;
+  }
+  .landing h1 {
+    font-size: 12vw;
+    margin: 34px auto 16px;
+  }
+  .landing em {
+    display: block;
+  }
+  .landing p {
+    font-size: 16px;
+    max-width: 410px;
+  }
+  .start {
+    margin: 22px auto 32px;
+    gap: 7px;
+  }
+  .start a,
+  .start .solid,
+  .sample span {
+    font-size: 13px;
+    padding: 11px 9px;
+    gap: 5px;
+  }
+  .start svg {
+    display: none;
+  }
+  .diagram {
+    height: 288px;
+  }
+  .diagram div {
+    width: 46%;
+    left: 25%;
+    top: 15%;
+    font-size: 13px;
+    padding: 9px;
+    border-radius: 12px;
+  }
+  .diagram i {
+    padding: 6px;
+  }
+  .diagram i svg {
+    width: 17px;
+    height: 17px;
+  }
+  .diagram div:nth-of-type(even) {
+    top: 85%;
+  }
+  .diagram div:nth-of-type(n + 3) {
+    left: 75%;
+  }
+  .diagram > svg {
+    height: 140%;
+    top: -20%;
+  }
+  .sales {
+    flex-direction: column;
+    height: 288px;
+  }
+  .sales b {
+    padding: 12px;
+    font-size: 14px;
+  }
+  .sales > svg {
+    transform: rotate(90deg);
+  }
+}
+
+.examples label {
+  cursor: pointer;
+}

@@ -4,7 +4,19 @@ import { getSupabaseEnv } from "./env";
 
 export async function updateSession(request: NextRequest) {
   const env = getSupabaseEnv();
-  if (!env) return NextResponse.next({ request });
+  const { pathname } = request.nextUrl;
+  const isPublicDemo = pathname === "/app/projects/demo";
+  if (!env) {
+    if (
+      pathname === "/app/settings" ||
+      (pathname.startsWith("/app/projects/") && !isPublicDemo) ||
+      pathname.startsWith("/share/") ||
+      pathname === "/auth/callback"
+    ) {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
+    return NextResponse.next({ request });
+  }
 
   let response = NextResponse.next({ request });
   const supabase = createServerClient(env.url, env.publishableKey, {
@@ -21,8 +33,7 @@ export async function updateSession(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getClaims();
-  const isPublicDemo = request.nextUrl.pathname === "/app/projects/demo";
-  const isPrivate = request.nextUrl.pathname.startsWith("/app") && !isPublicDemo;
+  const isPrivate = pathname.startsWith("/app") && !isPublicDemo;
   if (isPrivate && !data?.claims) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
