@@ -1,0 +1,187 @@
+.plans {
+  min-height: 100svh;
+  padding: 0 5% 60px;
+  background:
+    radial-gradient(#dce8f5 1px, transparent 1px) center/22px 22px,
+    #f7fbff;
+  color: var(--navy);
+}
+.plans nav,
+.plans h2,
+.plans label,
+.plans li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.plans nav,
+.plans h2 {
+  justify-content: space-between;
+}
+.plans nav {
+  max-width: 1120px;
+  margin: auto;
+  height: 86px;
+  font-weight: 650;
+  color: var(--blue-dark);
+  font-size: 14px;
+}
+.plans h1 {
+  font-size: clamp(32px, 4vw, 54px);
+  font-weight: 780;
+  letter-spacing: -0.05em;
+  text-align: center;
+  line-height: 1.1;
+  margin: 4vh auto 18px;
+  max-width: 660px;
+  text-wrap: balance;
+}
+.plans em,
+.plans svg,
+.plans label small {
+  color: var(--blue);
+}
+.plans > p {
+  max-width: 680px;
+  margin: 12px auto;
+  text-align: center;
+  background: var(--sky);
+  padding: 12px;
+  border-radius: 12px;
+}
+.plans section {
+  max-width: 850px;
+  margin: 50px auto 0;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 24px;
+  position: relative;
+}
+.plans section:before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 23%;
+  right: 25%;
+  height: 28px;
+  border: 2px solid #98bdea;
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+}
+.plans section:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 26px);
+  transform: translate(-50%, 50%);
+  background: var(--blue);
+  border: 4px solid white;
+  box-shadow: 0 0 0 2px #98bdea;
+  border-radius: 50%;
+  width: 17px;
+  height: 17px;
+}
+.plans article {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 22px;
+  background: white;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--line);
+  font-size: 15px;
+}
+.plans article:last-child {
+  border: 2px solid var(--blue);
+}
+.plans h2 {
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+}
+.plans strong {
+  font-size: 40px;
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  margin-top: 12px;
+}
+.plans ul {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0 24px;
+}
+.plans li {
+  line-height: 1.4;
+}
+.plans svg {
+  flex: none;
+}
+.plans small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #52647f;
+  letter-spacing: normal;
+}
+.plans label {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  margin-bottom: 8px;
+  font-weight: 650;
+}
+.plans label:has(:checked) {
+  background: var(--sky);
+  border-color: var(--blue);
+}
+.plans input {
+  accent-color: var(--blue);
+}
+.plans b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.plans .plan-action,
+.plans form p {
+  display: block;
+  width: 100%;
+  padding: 13px;
+  text-align: center;
+  background: var(--sky);
+  border-radius: 12px;
+  color: var(--blue-dark);
+  font-weight: 700;
+  margin: 14px 0;
+}
+.plans article > a.plan-action {
+  margin-top: auto;
+}
+.plans article:last-child .plan-action {
+  color: white;
+  background: var(--blue);
+}
+.plans .plan-action:hover {
+  filter: brightness(0.95);
+}
+@media (max-width: 720px) {
+  .plans section {
+    display: flex;
+    flex-direction: column-reverse;
+    margin-top: 24px;
+  }
+  .plans section:before,
+  .plans section:after {
+    display: none;
+  }
+  .plans h1 {
+    margin-top: 10px;
+  }
+  .plans label {
+    padding: 10px;
+    font-size: 14px;
+  }
+  .plans nav img {
+    width: 125px;
+  }
+}

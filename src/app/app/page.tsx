@@ -1,3 +1,4 @@
+import { account } from "@/features/billing/account";
 import Image from "next/image";
 import Link from "next/link";
 import { FolderOpen, LayoutTemplate, Plus, Settings } from "lucide-react";
@@ -39,7 +40,7 @@ async function getProjects(): Promise<ProjectSummary[]> {
 
 export default async function DashboardPage() {
   const demo = !isSupabaseConfigured();
-  const projects = await getProjects();
+  const [projects, user] = await Promise.all([getProjects(), account()]);
   return (
     <main className="dashboard-shell">
       <aside className="dashboard-sidebar">
@@ -73,6 +74,19 @@ export default async function DashboardPage() {
               {demo ? "DEMONSTRAÇÃO" : "ESPAÇO PESSOAL"}
             </span>
             <h1>{demo ? "Explore o editor" : "Meus projetos"}</h1>
+            <Link
+              className="text-sm font-semibold text-blue-700"
+              href="/planos"
+            >
+              {user?.error
+                ? "Consultar plano"
+                : user?.pro
+                  ? "Pro · Gerenciar assinatura"
+                  : user
+                    ? "Gratuito · " + projects.length + "/3 projetos · Ver Pro"
+                    : "Conhecer planos"}{" "}
+              →
+            </Link>
           </div>
           <Link
             aria-label="Novo projeto"

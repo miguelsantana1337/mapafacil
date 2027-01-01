@@ -33,6 +33,7 @@ export default function MarketingPage() {
           height={54}
           priority
         />
+        <Link href="/planos">Planos</Link>
         <Link href={demo ? "/app/templates" : "/login"}>
           {demo ? "Modelos" : "Entrar"}
         </Link>
