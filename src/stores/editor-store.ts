@@ -1,5 +1,6 @@
 "use client";
 
+import { elementId } from "@/features/editor/element-id";
 import {
   addEdge,
   applyEdgeChanges,
@@ -159,7 +160,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       const edges = addEdge(
         {
           ...connection,
-          id: crypto.randomUUID(),
+          id: elementId(),
           type: "smoothstep",
           style: { stroke: "#7290b7", strokeWidth: 2 },
         },
@@ -246,7 +247,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set((state) => {
       if (!state.clipboard?.nodes.length) return state;
       const ids = new Map(
-        state.clipboard.nodes.map((node) => [node.id, crypto.randomUUID()]),
+        state.clipboard.nodes.map((node) => [node.id, elementId()]),
       );
       const pasted = state.clipboard.nodes.map((node) => ({
         ...structuredClone(node),
@@ -258,7 +259,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
         ...state.edges,
         ...state.clipboard.edges.map((edge) => ({
           ...structuredClone(edge),
-          id: crypto.randomUUID(),
+          id: elementId(),
           source: ids.get(edge.source)!,
           target: ids.get(edge.target)!,
         })),

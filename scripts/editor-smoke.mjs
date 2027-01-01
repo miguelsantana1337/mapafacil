@@ -1,6 +1,7 @@
 // Execute com a aplicação local aberta. Usa apenas a demonstração sem conta.
 import { chromium, expect } from "@playwright/test";
 
+const host = process.env.EDITOR_HOST || "localhost";
 const port = Number(process.env.PORT || 3000);
 const browser = await chromium.launch(
   process.env.CHROME_CHANNEL ? { channel: process.env.CHROME_CHANNEL } : {},
@@ -17,7 +18,7 @@ try {
       mobile ? button(name).tap() : button(name).click();
     const nodes = page.locator(".journey-node");
     await page.goto(
-      `http://localhost:${port}/app/projects/demo?template=launch`,
+      `http://${host}:${port}/app/projects/demo?template=launch`,
       { timeout: 90000 },
     );
     await expect(nodes).toHaveCount(5, { timeout: 20000 });

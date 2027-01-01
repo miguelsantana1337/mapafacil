@@ -49,7 +49,7 @@ Aplicar somente no ambiente correto:
 npx supabase db push
 ```
 
-Não use uma Preview Deployment contra o banco de produção.
+As prévias da Vercel (`VERCEL_ENV=preview`) funcionam em modo de demonstração e não usam o Supabase. Valide a persistência em um banco local isolado.
 
 ## Qualidade
 
@@ -92,4 +92,4 @@ A demonstração em `/app/projects/demo?template=launch` abre o mapa de lançame
 - **Versões** exibe as 50 versões manuais mais recentes e guarda o estado atual antes de restaurar. Na demonstração, o histórico fica apenas na memória. Projetos autenticados utilizam a tabela project_versions.
 - O menu de três pontos contém importação, exportação PNG/JSON e impressão em PDF. A imagem inclui os blocos fora da área visível.
 
-Para verificar a demonstração com Playwright e um servidor local já em execução, use `node scripts/editor-smoke.mjs`. A porta padrão é 3000. Para usar o Chrome instalado em outra porta, execute por exemplo `PORT=3199 CHROME_CHANNEL=chrome node scripts/editor-smoke.mjs`. O teste usa janelas de 1440, 768, 390 e 320 pixels e não grava em nenhuma conta.
+Para verificar a demonstração com Playwright e um servidor local já em execução, use `node scripts/editor-smoke.mjs`. A porta padrão é 3000. Para usar o Chrome instalado em outra porta, execute por exemplo `PORT=3199 CHROME_CHANNEL=chrome node scripts/editor-smoke.mjs`. Para testar o endereço da rede local, defina também `EDITOR_HOST` com o IP do servidor. O teste usa janelas de 1440, 768, 390 e 320 pixels e não grava em nenhuma conta.

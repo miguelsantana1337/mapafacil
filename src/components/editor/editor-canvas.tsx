@@ -1,5 +1,6 @@
 "use client";
 
+import { elementId } from "@/features/editor/element-id";
 import "@xyflow/react/dist/style.css";
 import {
   Background,
@@ -256,7 +257,7 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
       [
         ...store.edges,
         {
-          id: crypto.randomUUID(),
+          id: elementId(),
           source: selected.id,
           target: child.id,
           type: "default",
@@ -364,12 +365,12 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
       if (graph.project.projectType !== store.projectType)
         return toast.error("Abra um projeto do mesmo tipo para importar.");
       if (!confirm("Substituir o desenho atual pelo arquivo?")) return;
-      const ids = new Map(graph.nodes.map((n) => [n.id, crypto.randomUUID()]));
+      const ids = new Map(graph.nodes.map((n) => [n.id, elementId()]));
       store.replaceDrawing(
         graph.nodes.map((n) => ({ ...n, id: ids.get(n.id)! })),
         graph.edges.map((e) => ({
           ...e,
-          id: crypto.randomUUID(),
+          id: elementId(),
           source: ids.get(e.source)!,
           target: ids.get(e.target)!,
         })),

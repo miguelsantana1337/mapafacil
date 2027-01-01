@@ -1,3 +1,4 @@
+import { elementId } from "@/features/editor/element-id";
 import { type XYPosition } from "@xyflow/react";
 import type {
   CanvasEdge,
@@ -7,8 +8,6 @@ import type {
 } from "@/types/project";
 import { getNodeDefinition } from "./node-registry";
 
-const id = () => crypto.randomUUID();
-
 export function createCanvasNode(
   type: CanvasNode["type"],
   position: XYPosition,
@@ -16,7 +15,7 @@ export function createCanvasNode(
 ): CanvasNode {
   const definition = getNodeDefinition(type);
   return {
-    id: id(),
+    id: elementId(),
     type,
     position,
     data: {
@@ -35,7 +34,7 @@ function connect(
   label?: string,
 ): CanvasEdge {
   return {
-    id: id(),
+    id: elementId(),
     source: source.id,
     target: target.id,
     label,

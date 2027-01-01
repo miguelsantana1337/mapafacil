@@ -1,3 +1,4 @@
+import { elementId } from "@/features/editor/element-id";
 import type { CanvasNode, CanvasEdge, ProjectType } from "@/types/project";
 import { createCanvasNode } from "./templates";
 
@@ -69,7 +70,7 @@ export function fromText(text: string, kind: ProjectType) {
     );
     if (parent)
       edges.push({
-        id: crypto.randomUUID(),
+        id: elementId(),
         source: parent.id,
         target: node.id,
         type: "default",
