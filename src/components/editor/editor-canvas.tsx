@@ -69,14 +69,20 @@ import {
 } from "lucide-react";
 import "./studio.css";
 import { projectGraphSchema } from "@/features/editor/graph-schema";
-import { toPng } from "html-to-image";
+import { toCanvas } from "html-to-image";
 
 const nodeTypes: NodeTypes = new Proxy(
   {},
   { get: () => JourneyNode },
 ) as NodeTypes;
 
-function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
+function Canvas({
+  initialGraph,
+  pro = false,
+}: {
+  initialGraph: ProjectGraph;
+  pro?: boolean;
+}) {
   const wrapper = useRef<HTMLDivElement>(null);
   const flow = useReactFlow<CanvasNode>();
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -321,17 +327,30 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
         return toast.error("Adicione um bloco antes de exportar.");
       const width = bounds.width + 160,
         height = bounds.height + 160;
-      const url = await toPng(element, {
+      const canvas = await toCanvas(element, {
         backgroundColor: "#f8fbfe",
         width,
         height,
-        pixelRatio: Math.min(3, 8000 / Math.max(width, height)),
+        pixelRatio: Math.min(pro ? 3 : 1, 8000 / Math.max(width, height)),
         style: {
           transform:
             "translate(" + (80 - bounds.x) + "px," + (80 - bounds.y) + "px)",
         },
         filter: (node) => !node.classList?.contains("react-flow__handle"),
       });
+      if (!pro) {
+        const context = canvas.getContext("2d");
+        if (!context) throw Error();
+        context.fillStyle = "#0b68d7";
+        context.textAlign = "right";
+        context.font = "bold 14px sans-serif";
+        context.fillText(
+          "Criado com Mapa Fácil",
+          canvas.width - 22,
+          canvas.height - 22,
+        );
+      }
+      const url = canvas.toDataURL();
       if (print) {
         const sheet = document.createElement("img");
         sheet.src = url;
@@ -529,9 +548,15 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
                 <FileJson size={16} />
                 Projeto JSON
               </button>
-              <button onClick={() => exportPng(true)}>
+              <button
+                onClick={() =>
+                  pro
+                    ? exportPng(true)
+                    : window.open("/planos", "_blank", "noopener")
+                }
+              >
                 <Download size={16} />
-                Imprimir / PDF
+                Imprimir / PDF {!pro && "· Pro"}
               </button>
               {!demo && (
                 <button onClick={shareProject}>
@@ -900,7 +925,13 @@ function Canvas({ initialGraph }: { initialGraph: ProjectGraph }) {
   );
 }
 
-export function EditorCanvas({ initialGraph }: { initialGraph: ProjectGraph }) {
+export function EditorCanvas({
+  initialGraph,
+  pro = false,
+}: {
+  initialGraph: ProjectGraph;
+  pro?: boolean;
+}) {
   useLayoutEffect(() => {
     const state = useEditorStore.getState();
     if (
@@ -909,12 +940,30 @@ export function EditorCanvas({ initialGraph }: { initialGraph: ProjectGraph }) {
     ) {
       state.hydrate(initialGraph);
     }
-  }, [initialGraph]);
+    if (pro || initialGraph.project.id === "demo") return;
+    return useEditorStore.subscribe((next, previous) => {
+      if (
+        next.projectId !== initialGraph.project.id ||
+        next.nodes.length <= 50 ||
+        next.nodes.length <= previous.nodes.length
+      )
+        return;
+      useEditorStore.setState(previous, true);
+      toast.error("O plano gratuito permite 50 blocos por mapa.", {
+        id: "plan-limit",
+        action: {
+          label: "Ver Pro",
+          onClick: () => window.open("/planos", "_blank", "noopener"),
+        },
+      });
+    });
+  }, [initialGraph, pro]);
   return (
     <ReactFlowProvider>
       <Canvas
         key={initialGraph.nodes[0]?.id ?? initialGraph.project.id}
         initialGraph={initialGraph}
+        pro={pro}
       />
     </ReactFlowProvider>
   );

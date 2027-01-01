@@ -1,3 +1,4 @@
+import { graphRows } from "./rows";
 import { canvasStyle } from "@/features/projects/edge-style";
 import { createClient } from "@/lib/supabase/server";
 import type { CanvasEdge, CanvasNode, ProjectGraph } from "@/types/project";
@@ -6,21 +7,16 @@ export async function loadProjectGraph(
   projectId: string,
 ): Promise<ProjectGraph | null> {
   const supabase = await createClient();
-  const [
-    { data: project },
-    { data: nodes, error: nodesError },
-    { data: edges, error: edgesError },
-  ] = await Promise.all([
+  const [{ data: project }, nodes, edges] = await Promise.all([
     supabase
       .from("projects")
       .select("id,name,project_type,viewport")
       .eq("id", projectId)
       .maybeSingle(),
-    supabase.from("project_nodes").select("*").eq("project_id", projectId),
-    supabase.from("project_edges").select("*").eq("project_id", projectId),
+    graphRows(supabase, "project_nodes", projectId),
+    graphRows(supabase, "project_edges", projectId),
   ]);
-  if (nodesError || edgesError)
-    throw new Error("Não foi possível carregar o desenho completo.");
+
   if (!project) return null;
   return {
     format: "mapafacil",
